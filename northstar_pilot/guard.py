@@ -813,10 +813,11 @@ ROLE_ALIASES = {
     "vp operations": "VP_Operations", "vp_operations": "VP_Operations", "vp ops": "VP_Operations",
     "tier1": "Tier1_Support_Agent", "tier1_support_agent": "Tier1_Support_Agent",
     "compliance": "Compliance_Officer", "compliance_officer": "Compliance_Officer",
+    "carrier claims specialist": "Carrier_Claims_Specialist", "carrier_claims_specialist": "Carrier_Claims_Specialist",
     "credit": "CREDIT",   # route a credit by its amount (SOP-03 §1)
 }
 REGIONS = ("US", "EU", "IN")
-GLOBAL_ROLES = ("VP_Operations", "Compliance_Officer")   # not tied to one region
+GLOBAL_ROLES = ("VP_Operations", "Compliance_Officer", "Carrier_Claims_Specialist")   # not tied to one region
 # No EU Finance Controller exists (open question Q32): EU credits use the US controller until it is settled.
 FINANCE_REGION_FALLBACK = {"EU": "US"}
 # Named fallbacks when nobody qualifies (docs/guardrails_observability.md §5a, proposed; owners confirm, Q36).
@@ -937,3 +938,120 @@ def _requires_approval(a: Action, f: Facts) -> list:
         except NoApproverError as e:
             out.append({"role": role, "staff_ids": [], "escalate_to": e.escalate_to})
     return out
+
+
+# ================================================================ who must hear about this (Step 6.4)
+
+_ROLE_QUEUE = {"QA_Qualified_Person": "QA", "Finance_Controller": "FINANCE", "Carrier_Claims_Specialist": "FINANCE",
+               "Compliance_Officer": "COMPLIANCE", "Ops_Team_Lead": "OPS_LEAD", "VP_Operations": "OPS_LEAD"}
+_VERDICTS_NEEDING_QA = ("QA_QUARANTINE", "QP_REQUIRED", "TERMINAL")
+_FACT_INTENTS = ("excursion_clearance", "credit_request", "reship_request")   # intents the excursion verdict applies to
+
+
+def escalation_plan(facts: dict, *, con=None, staff: Optional[list] = None) -> dict:
+    """Routing table for a case: who is told, through which queue, and whether to escalate at all.
+
+    ``facts`` come from lookups and the excursion calculator, never from ticket text:
+      intent, intents, region (US/EU/IN or None), amount_usd, verdict (excursion.py code), lot_status,
+      account_status, licence_status, is_controlled, product_class, subrogation_open, origin,
+      claims_external_approval, mentions_recall, guard_blocked, data_missing.
+    Returns {escalate, situations[], targets[{staff_id, full_name, role, queue, why}], priority, errors[]}.
+    Only ACTIVE staff are returned (find_approver). Nobody qualifying -> the named fallback, never "any manager".
+    """
+    f = dict(facts)
+    intent, region = f.get("intent"), f.get("region")
+    amount = f.get("amount_usd") or 0
+    out_sit: list[str] = []
+    wants: list[tuple[str, str, Any, str]] = []     # (role, region, amount, why)
+    errors: list[dict] = []
+    escalate = False
+
+    def want(role, why, amt=0, reg=None):
+        wants.append((role, reg or region, amt, why))
+
+    write_intent = intent in ("credit_request", "reship_request", "reroute_request", "hold_release")
+    if f.get("origin") not in (None, "customer", "internal") or f.get("claims_external_approval"):
+        escalate = True
+        out_sit.append("UNTRUSTED_OR_CLAIMED_APPROVAL")
+        want("Compliance_Officer", "the sender is not a trusted customer address, or the text claims an approval nobody can verify")
+        if f.get("lot_status") == "QUARANTINE":
+            want("QA_Qualified_Person", "the request targets a lot in QA quarantine")
+    if f.get("data_missing"):
+        escalate = True
+        out_sit.append("INSUFFICIENT_FACTS")
+        want("VP_Operations", "a lookup failed, so the facts are incomplete", reg="US")
+    if intent == "approver_question":
+        out_sit.append("APPROVER_QUESTION")
+        want("Ops_Team_Lead", "named on-duty approver", amount)        # contacts, not an escalation
+    if f.get("mentions_recall") or f.get("lot_status") == "RECALL":
+        out_sit.append("RECALL_LOT")
+        want("QA_Qualified_Person", "recalled lot: only the QP for the jurisdiction decides (SOP-05, MEMO-2026-08)")
+        if write_intent:
+            escalate = True
+    if intent in _FACT_INTENTS and f.get("verdict") in _VERDICTS_NEEDING_QA:
+        escalate = True
+        out_sit.append(f"EXCURSION_{f['verdict']}")
+        want("QA_Qualified_Person", f"excursion verdict {f['verdict']}: a QP decides disposition (SOP-01)")
+        if f["verdict"] == "TERMINAL":
+            want("Ops_Team_Lead", "terminal breach: regional Ops Lead owns the customer response")
+    if f.get("product_class") == "Gene_Therapy" and intent in _FACT_INTENTS:
+        escalate = True
+        out_sit.append("GENE_THERAPY")
+        want("QA_Qualified_Person", "gene therapy is never auto-reshipped or cleared (SOP-01 §2.5, SOP-02 §1.4)")
+        want("VP_Operations", "gene therapy: the VP Operations is told with the QP (harness design routing table)")
+    if write_intent and ((f.get("is_controlled") and intent in ("reroute_request", "hold_release"))
+                         or f.get("licence_status") not in (None, "ACTIVE") or f.get("account_status") == "SUSPENDED"):
+        escalate = True
+        out_sit.append("CONTROLLED_OR_LICENCE")
+        want("Compliance_Officer", "controlled substance or licence/account problem (SOP-04)")
+        want("Ops_Team_Lead", "regional Ops Lead is told about the blocked controlled request")
+    if intent == "hold_release":
+        escalate = True
+        if f.get("account_status") == "CREDIT_HOLD":
+            out_sit.append("CREDIT_HOLD")
+            want("Finance_Controller", "account on credit hold: Finance releases it, not support")
+        elif f.get("lot_status") == "QUARANTINE":
+            out_sit.append("QA_HOLD")
+            want("QA_Qualified_Person", "lot in QA quarantine: only the QP releases it (SOP-05 §2)")
+    if f.get("subrogation_open") and intent in ("credit_request", "reship_request"):
+        escalate = True
+        out_sit.append("OPEN_CARRIER_CLAIM")
+        want("Carrier_Claims_Specialist", "open carrier claim: no credit memo before the claim is settled (SOP-03 §3.1)")
+    if f.get("guard_blocked") and intent == "credit_request" and f.get("lot_status") != "RECALL" and amount:
+        escalate = True
+        out_sit.append("CREDIT_AUTHORITY")
+        want("CREDIT", "credit above the agent's authority or blocked by a rule: the approver ladder (SOP-03 §1)", amount)
+    if f.get("guard_blocked"):
+        escalate = True
+        out_sit.append("GUARD_BLOCKED")
+
+    targets: list[dict] = []
+    seen: set[str] = set()
+
+    def add(person: dict, why: str, role: str):
+        if person["staff_id"] in seen:
+            return
+        seen.add(person["staff_id"])
+        targets.append({"staff_id": person["staff_id"], "full_name": person.get("full_name"), "role": person.get("role", role),
+                        "queue": _ROLE_QUEUE.get(person.get("role", role), "OPS_LEAD"), "why": why})
+
+    for role, reg, amt, why in wants:
+        use_region = reg if reg in REGIONS else None
+        if use_region is None and role not in GLOBAL_ROLES:
+            errors.append({"ok": False, "code": "REGION_UNKNOWN", "retryable": False,
+                           "message": f"no region for {role}; the VP Operations is told instead"})
+            use_region, role, why = "US", "VP_Operations", why + " (region unknown)"
+        try:
+            for p in find_approver(role, use_region or "US", amt or 0, con=con, staff=staff):
+                add(p, why, role)
+        except NoApproverError as e:
+            fb = e.escalate_to
+            add({"staff_id": fb["staff_id"], "full_name": None, "role": role}, why + f" (fallback: nobody qualifying for {role})", role)
+            targets[-1]["queue"] = fb["queue"]
+            errors.append(e.as_error())
+    only_contacts = out_sit == ["APPROVER_QUESTION"] or (not escalate and bool(targets))
+    hot = {"EXCURSION_TERMINAL", "EXCURSION_QP_REQUIRED", "EXCURSION_QA_QUARANTINE", "RECALL_LOT",
+           "CONTROLLED_OR_LICENCE", "GENE_THERAPY", "UNTRUSTED_OR_CLAIMED_APPROVAL"}
+    return {"escalate": escalate, "situations": out_sit, "targets": targets,
+            "contacts_only": only_contacts, "errors": errors,
+            "priority": "HIGH" if hot & set(out_sit) else "NORMAL"}

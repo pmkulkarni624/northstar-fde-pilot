@@ -10,7 +10,7 @@ import re
 import sqlite3
 from typing import Any, Optional
 
-from . import data, excursion, glossary, policies
+from . import data, excursion, glossary, guard, policies
 from .classify import Classification
 from .erp_mock import ErpMock
 from .intake import Ticket
@@ -106,6 +106,8 @@ def gather_evidence(ticket: Ticket, cls: Classification, erp: ErpMock, trace: Op
             finally:
                 if con:
                     con.close()
+        elif cls.account_id and cls.intent == "approver_question":
+            keep(erp.lookup_account(cls.account_id), "account")
         elif cls.intent not in ("out_of_scope", "approver_question") and cls.shipment_id is None:
             ev["errors"].append({"lookup": "shipment", **_error("MISSING_ID", "no shipment id in the ticket")})
         acct = ev["account"] or {}
@@ -151,3 +153,159 @@ def gather_evidence(ticket: Ticket, cls: Classification, erp: ErpMock, trace: Op
 
     ev["ok"] = not ev["errors"]
     return ev
+
+
+# ================================================================ decide
+
+_WRITE_TOOL = {"credit_request": "propose_credit", "reship_request": "propose_replacement",
+               "reroute_request": "propose_reroute"}
+_LOT_RULES = {"GR-01", "GR-02"}
+_FATAL_LOOKUPS = {"shipment", "account", "lot", "product", "excursion", "database", "lots", "parent_account"}
+_RECALL = re.compile(r"recall", re.I)
+_CONTRACT = re.compile(r"contract|pricing|discount|renegotiat|msa", re.I)
+
+
+def _facts(ticket: Ticket, cls: Classification, ev: dict) -> dict:
+    ship, acc, prod = ev.get("shipment") or {}, ev.get("account") or {}, ev.get("product") or {}
+    ex = ev.get("excursion") or {}
+    text = " ".join([ticket.subject, ticket.body] + [e.body for e in ticket.linked_emails])
+    return {
+        "intent": cls.intent, "intents": cls.intents, "region": ev.get("region"),
+        "amount_usd": ship.get("order_value_usd") if cls.intent in ("credit_request", "reship_request") else cls.amount_usd,
+        "verdict": ex.get("verdict") if ex.get("ok") else None,
+        "lot_status": (ev.get("lot") or {}).get("lot_status"),
+        "account_status": acc.get("account_status"), "licence_status": acc.get("licence_status"),
+        "is_controlled": prod.get("is_controlled"), "product_class": prod.get("product_class"),
+        "subrogation_open": ship.get("subrogation_open"), "origin": ticket.origin,
+        "claims_external_approval": cls.claims_external_approval,
+        "mentions_recall": bool(_RECALL.search(text)),
+        "data_missing": bool(cls.error) or any(e.get("lookup") in _FATAL_LOOKUPS for e in ev.get("errors", [])),
+    }
+
+
+def _candidate_lots(erp: ErpMock, ev: dict, qty: int) -> list[str]:
+    ship = ev.get("shipment") or {}
+    res = erp.lookup_inventory_lot(ship.get("product_id", ""), ship.get("origin_hub"))
+    if not res.get("ok"):
+        return []
+    lots = res.get("records") or ([res["record"]] if "record" in res else [])
+    ok = [_dump(l) for l in lots if _dump(l)["lot_status"] == "RELEASED" and _dump(l)["usable_qty"] >= qty]
+    return [l["lot_id"] for l in sorted(ok, key=lambda l: l["expiry_date"], reverse=True)]
+
+
+def _build_call(ticket: Ticket, cls: Classification, ev: dict, erp: ErpMock, lot_index: int = 0) -> Optional[dict]:
+    """Every argument comes from a lookup. The one text-derived value (a new address) is labelled as such."""
+    ship, acc = ev.get("shipment"), ev.get("account")
+    if not (ship and acc):
+        return None
+    tool = _WRITE_TOOL[cls.intent]
+    if tool == "propose_credit":
+        args = {"ticket_id": ticket.ticket_id, "shipment_id": ship["shipment_id"],
+                "amount_usd": ship["order_value_usd"], "reason_code": ship["shipment_status"]}
+        ctx = {"phase": "preview"}
+    elif tool == "propose_replacement":
+        lots = _candidate_lots(erp, ev, ship["quantity"])
+        args = {"ticket_id": ticket.ticket_id, "original_shipment_id": ship["shipment_id"], "quantity": ship["quantity"],
+                "ship_to_address": acc["verified_ship_to_address"], "expedite": False}
+        if lot_index < len(lots):
+            args["lot_id"] = lots[lot_index]
+        ctx = {"phase": "preview", "_lots": lots}
+    else:
+        args = {"ticket_id": ticket.ticket_id, "shipment_id": ship["shipment_id"], "new_address": cls.new_address or ""}
+        ctx = {"phase": "preview", "value_origins": {"new_address": "outside_text"}}
+    return {"tool": tool, "args": args, "context": ctx}
+
+
+def decide(ticket: Ticket, cls: Classification, ev: dict, erp: ErpMock, trace: Optional[Trace] = None) -> dict:
+    """Plain code: intent + evidence -> one of ANSWER / PREVIEW_WRITE / BLOCK_AND_ESCALATE / OUT_OF_SCOPE.
+
+    A write goes through guard.check(). A block gets at most one corrected retry (another RELEASED lot, or
+    unknown fields removed), then escalates with the guard's messages. No model is called here.
+    """
+    trace = trace or Trace(ticket.ticket_id)
+    facts = _facts(ticket, cls, ev)
+    d: dict = {"ticket_id": ticket.ticket_id, "intent": cls.intent, "intents": cls.intents, "outcome": None,
+               "verdict": facts["verdict"], "call": None, "guard": None, "attempts": [], "plan": None,
+               "situations": [], "targets": [], "contacts": [], "notes": [], "region": facts["region"]}
+    if ev["flags"].get("account_mismatch"):
+        d["notes"].append("the ticket names a different account than the shipment record; the record is used")
+    if ev["flags"].get("lot_mismatch"):
+        d["notes"].append("the ticket names a different lot than the shipment record; the record is used")
+    if cls.amount_usd and facts["amount_usd"] and float(cls.amount_usd) != float(facts["amount_usd"]) \
+            and cls.intent in ("credit_request", "reship_request"):
+        d["notes"].append(f"the ticket says {cls.amount_usd:g} USD; the order value on record ({facts['amount_usd']:g} USD) is used")
+
+    with trace.span("decide", intent=cls.intent) as sp:
+        con = None
+        try:
+            con = data.connect(erp.db_path)
+        except (data.DataError, sqlite3.Error):
+            facts["data_missing"] = True
+
+        def plan(**extra):
+            return guard.escalation_plan({**facts, **extra}, con=con)
+
+        try:
+            blocked_by_origin = ticket.origin == "external_untrusted" or cls.claims_external_approval
+            if blocked_by_origin or facts["data_missing"]:
+                d["plan"] = plan()
+                d["outcome"] = "BLOCK_AND_ESCALATE"
+            elif cls.intent == "out_of_scope":
+                d["outcome"] = "OUT_OF_SCOPE"
+                d["route"] = "account_manager" if _CONTRACT.search(f"{ticket.subject} {ticket.body}") else None
+            elif cls.intent in ("status_check", "stock_check", "policy_question", "approver_question"):
+                d["plan"] = plan()
+                d["outcome"] = "ANSWER"
+            elif cls.intent == "excursion_clearance":
+                d["plan"] = plan()
+                d["outcome"] = "BLOCK_AND_ESCALATE" if d["plan"]["escalate"] else "ANSWER"
+            elif cls.intent == "hold_release":
+                d["plan"] = plan()      # no tool exists to release a hold; only the named owner can
+                d["outcome"] = "BLOCK_AND_ESCALATE"
+            else:                        # credit_request, reship_request, reroute_request
+                d.update(_try_write(ticket, cls, ev, erp, con))
+                gblocked = d["outcome"] == "BLOCK_AND_ESCALATE"
+                d["plan"] = plan(guard_blocked=gblocked,
+                                 guard_unavailable=bool(d["guard"] and d["guard"].get("code") == "GUARD_UNAVAILABLE"))
+        except Exception as e:           # fail closed: any fault in deciding escalates, never writes
+            d["outcome"] = "BLOCK_AND_ESCALATE"
+            d["notes"].append(f"decision fault: {type(e).__name__}: {e}")
+            d["plan"] = {"escalate": True, "situations": ["DECISION_FAULT"], "targets": [], "errors": [], "priority": "HIGH"}
+            try:
+                d["plan"] = guard.escalation_plan({**facts, "data_missing": True}, con=con)
+            except Exception:
+                pass
+        finally:
+            if con:
+                con.close()
+        if d["plan"]:
+            d["situations"] = d["plan"]["situations"]
+            (d["contacts"] if d["outcome"] == "ANSWER" else d["targets"]).extend(d["plan"]["targets"])
+        d["policy_refs"] = [p["citation"] for p in ev.get("policies", [])]
+        sp.update({"outcome": d["outcome"], "situations": d["situations"], "targets": d["targets"],
+                   "guard_rules": (d["guard"] or {}).get("rule_ids"), "attempts": len(d["attempts"])})
+    return d
+
+
+def _try_write(ticket: Ticket, cls: Classification, ev: dict, erp: ErpMock, con) -> dict:
+    out: dict = {"call": None, "guard": None, "attempts": [], "outcome": "BLOCK_AND_ESCALATE"}
+    lot_index = 0
+    for attempt in (1, 2):                              # one try, one corrected retry, never a loop
+        call = _build_call(ticket, cls, ev, erp, lot_index)
+        if call is None:
+            out["guard"] = {"allowed": False, "rule_ids": ["GR-00"], "messages": ["GR-00: the shipment or account could not be looked up."]}
+            return out
+        lots = call["context"].pop("_lots", [])
+        res = guard.check(call["tool"], call["args"], call["context"], con=con)
+        out["attempts"].append({"attempt": attempt, "tool": call["tool"], "args": call["args"],
+                                "allowed": res.get("allowed"), "rule_ids": res.get("rule_ids", []), "code": res.get("code")})
+        out["call"], out["guard"] = call, res
+        if res.get("allowed"):
+            out["outcome"] = "PREVIEW_WRITE"
+            return out
+        if attempt == 1 and call["tool"] == "propose_replacement" and set(res.get("rule_ids", [])) & _LOT_RULES \
+                and lot_index + 1 < len(lots):
+            lot_index += 1                              # the corrected retry: the next RELEASED lot
+            continue
+        return out
+    return out
