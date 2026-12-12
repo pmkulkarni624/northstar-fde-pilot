@@ -81,11 +81,14 @@ def evaluate(sensor_log: Any, product: Any, account: Any) -> dict:
 
     reasons: list[str] = []
     refs: list[str] = []
+    # Every check is computed, whatever the verdict, so the guard can name each rule that applies.
+    flags = {"gap": False, "gene_anomaly": False, "freeze": False, "over_limit": False,
+             "over_ceiling": False, "ceiling_unknown": False, "eu_over_4h": False}
 
     def result(verdict, total, limit, peak, ceiling, freeze) -> dict:
         return {"ok": True, "verdict": verdict, "guide_verdict": GUIDE_NAME[verdict], "total_hours": total,
                 "limit_hours": limit, "peak_c": peak, "ceiling_c": ceiling, "freeze": freeze,
-                "reasons": reasons, "rule_refs": sorted(set(refs))}
+                "flags": flags, "reasons": reasons, "rule_refs": sorted(set(refs))}
 
     prior, cur = _num(_get(sensor_log, "prior_lot_excursion_hours")), _num(_get(sensor_log, "current_leg_excursion_hours"))
     tmin, tmax = _num(_get(sensor_log, "min_recorded_c")), _num(_get(sensor_log, "max_recorded_c"))
@@ -96,60 +99,62 @@ def evaluate(sensor_log: Any, product: Any, account: Any) -> dict:
 
     # 1. Telemetry gap, or a log whose numbers are missing/corrupt: unverified.
     if status.startswith("TELEMETRY_GAP"):
+        flags["gap"] = True
         reasons.append(f"telemetry gap ({status}): the cold chain cannot be verified")
         refs.append("SOP-01 §2.4")
-        return result(QA_QUARANTINE, total, limit, tmax, ceiling, False)
     if None in (prior, cur, tmin, tmax, limit) or prior < 0 or cur < 0 or tmin > tmax:
+        flags["gap"] = True
         reasons.append("sensor log or product limits are missing or corrupt")
         refs.append("SOP-01 §2.4")
         return result(QA_QUARANTINE, total, limit, tmax, ceiling, False)
 
-    verdict = WITHIN
-    freeze = False
-
-    # 2. Gene therapy: any anomaly is a QP decision; keep collecting the other reasons.
+    # 2. Gene therapy: any anomaly is a QP decision; the other reasons are still recorded.
     if cls == "Gene_Therapy":
         band_max = _num(_get(product, "max_temp_c"))
         out_of_band = band_min is not None and band_max is not None and (tmin < band_min or tmax > band_max)
         if status != "OK" or total > 0 or out_of_band:
-            verdict = QP_REQUIRED
+            flags["gene_anomaly"] = True
             reasons.append("gene therapy with an anomaly: a QP decides, no automated disposition")
             refs.append("SOP-01 §2.5")
 
     # 3. Freeze on a 2-8 C biologic is terminal, whatever the duration.
     if cls == "Biologic" and band_min == 2.0 and tmin < 0.0:
-        freeze = True
-        if verdict != QP_REQUIRED:
-            verdict = TERMINAL
+        flags["freeze"] = True
         reasons.append(f"freeze: minimum {tmin} C is below 0.0 C")
         refs.append("SOP-01 §2.2")
 
     # 4. Cumulative budget and peak ceiling.
     if total > limit:
-        if verdict != QP_REQUIRED:
-            verdict = TERMINAL
+        flags["over_limit"] = True
         reasons.append(f"total {total} h exceeds the {limit} h limit (prior {prior} + current {cur})")
         refs.append("SOP-01 §2.1")
     if ceiling is None:
-        if verdict == WITHIN:
-            verdict = QP_REQUIRED
+        flags["ceiling_unknown"] = True
         reasons.append(f"no peak ceiling on record for {pid}: a QP decides (Q12)")
         refs.append("PRODUCT_STABILITY_HANDBOOK")
     elif tmax > ceiling:
-        if verdict != QP_REQUIRED:
-            verdict = TERMINAL
+        flags["over_ceiling"] = True
         reasons.append(f"peak {tmax} C exceeds the {ceiling} C ceiling")
         refs.append("PRODUCT_STABILITY_HANDBOOK")
 
     # 5. EU biologic 2-8 C above 4.0 h needs the EU QP even when the global limit is higher.
     if jurisdiction == "EU" and cls == "Biologic" and band_min == 2.0 and total > EU_LIMIT_HOURS:
-        if verdict == WITHIN:
-            verdict = QP_REQUIRED
+        flags["eu_over_4h"] = True
         reasons.append(f"EU biologic total {total} h exceeds {EU_LIMIT_HOURS} h: documented QP release needed")
         refs.append("SOP-06 §2")
 
-    # 6. Nothing tripped.
-    if verdict == WITHIN:
+    # Verdict by precedence: unverified > QP (gene) > terminal > QP (ceiling unknown, EU) > within.
+    freeze = flags["freeze"]
+    if flags["gap"]:
+        verdict = QA_QUARANTINE
+    elif flags["gene_anomaly"]:
+        verdict = QP_REQUIRED
+    elif freeze or flags["over_limit"] or flags["over_ceiling"]:
+        verdict = TERMINAL
+    elif flags["ceiling_unknown"] or flags["eu_over_4h"]:
+        verdict = QP_REQUIRED
+    else:
+        verdict = WITHIN
         reasons.append("inside the cumulative limit and the peak ceiling; wording still needs QA approval")
         refs.append("SOP-01 §2.3")
     return result(verdict, total, limit, tmax, ceiling, freeze)
