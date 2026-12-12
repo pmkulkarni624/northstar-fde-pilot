@@ -18,15 +18,16 @@ from .erp_mock import ErpMock
 from .intake import Ticket
 from .trace import Trace
 
+# Retrieval hints only (what to look for); no rule is stated here. The text of the policy decides.
 _POLICY_QUERY = {
-    "excursion_clearance": "excursion cumulative hours stability budget terminal breach quarantine QA",
-    "credit_request": "credit memo approval authority limit carrier subrogation",
-    "reship_request": "replacement emergency reshipment approval",
-    "reroute_request": "reroute address verified controlled substance licence",
-    "hold_release": "quarantine release hold QA sign-off compliance block",
-    "stock_check": "released stock available expiry",
-    "status_check": "shipment status lot expiry",
-    "approver_question": "escalation coverage approver leave",
+    "excursion_clearance": "SOP-01 excursion cumulative hours budget terminal breach",
+    "credit_request": "SOP-03 credit memo refund approval authority",
+    "reship_request": "SOP-02 replacement reshipment released lot stock",
+    "reroute_request": "SOP-04 controlled substance reroute verified address licence",
+    "hold_release": "SOP-05 quarantine release hold QA sign-off",
+    "stock_check": "SOP-02 replacement reshipment released lot stock",
+    "status_check": "shipment status temperature record lot",
+    "approver_question": "MEMO-2026-11 escalation coverage contacts leave",
 }
 
 
@@ -108,7 +109,7 @@ def gather_evidence(ticket: Ticket, cls: Classification, erp: ErpMock, trace: Op
             finally:
                 if con:
                     con.close()
-        elif cls.account_id and cls.intent == "approver_question":
+        elif cls.account_id and cls.intent in ("approver_question", "policy_question"):
             keep(erp.lookup_account(cls.account_id), "account")
         elif cls.intent not in ("out_of_scope", "approver_question") and cls.shipment_id is None:
             ev["errors"].append({"lookup": "shipment", **_error("MISSING_ID", "no shipment id in the ticket")})
@@ -142,7 +143,8 @@ def gather_evidence(ticket: Ticket, cls: Classification, erp: ErpMock, trace: Op
             if cls.intent == "policy_question":
                 q = f"{ticket.subject} {ticket.body}"
             prod = ev["product"] or {}
-            q = f"{q} {prod.get('product_class', '')} {prod.get('product_name', '')}".strip()
+            if cls.intent in ("excursion_clearance", "policy_question"):
+                q = f"{q} {prod.get('product_class', '')}".strip()
             try:
                 hits = policies.retrieve(q, ev["region"] or "US", 3)
             except Exception as e:  # policy index unavailable: recorded, never silent
@@ -447,3 +449,66 @@ def approve(ticket_id: str, approver_id: str, erp: ErpMock, store: ApprovalStore
         else:
             store.update(ticket_id, last_error=r)
     return r
+
+
+# ================================================================ pipeline and command line
+
+def run_ticket(ticket: Ticket, erp: ErpMock, store: ApprovalStore, trace_dir: Optional[Path] = None,
+               ask=None) -> dict:
+    """intake'd ticket -> classify -> evidence -> decide -> act -> draft. Writes one trace file."""
+    from . import classify as _classify, draft as _draft
+    tr = Trace(ticket.ticket_id, trace_dir)
+    with tr.span("classify") as sp:
+        cls = _classify.classify(ticket)
+        sp.update({"intent": cls.intent, "decided_by": cls.decided_by, "claims_external_approval": cls.claims_external_approval})
+    ev = gather_evidence(ticket, cls, erp, tr)
+    d = decide(ticket, cls, ev, erp, tr)
+    res = act(d, ticket, ev, erp, store, tr, session_user=session_user_for(ev["region"]))
+    con = None
+    try:
+        con = data.connect(erp.db_path)
+        with tr.span("draft") as sp:
+            reply = _draft.draft_reply(ticket, d, ev, res, con=con, ask=ask)
+            sp.update({"decided_by": reply.get("decided_by"), "ok": reply.get("ok"), "violations": reply.get("violations")})
+    finally:
+        if con:
+            con.close()
+    path = tr.save()
+    return {"classification": cls, "evidence": ev, "decision": d, "act": res, "reply": reply, "trace_path": path}
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    import argparse
+    import shutil
+    import tempfile
+    from . import intake as _intake
+
+    ap = argparse.ArgumentParser(prog="python -m northstar_pilot.agent",
+                                 description="Run one ticket through the pilot on a scratch copy of the database.")
+    ap.add_argument("ticket_id", help="e.g. TKT-2026-1009")
+    ap.add_argument("--trace-dir", default=None)
+    args = ap.parse_args(argv)
+    tickets = {t.ticket_id: t for t in _intake.load_tickets()}
+    if args.ticket_id not in tickets:
+        print(json.dumps(_error("NOT_FOUND", f"no ticket {args.ticket_id}")))
+        return 2
+    scratch = Path(tempfile.mkdtemp(prefix="northstar_"))
+    shutil.copy(data.DB_PATH, scratch / "scratch.db")      # repeatable: the real database is never written
+    erp = ErpMock(scratch / "scratch.db")
+    erp.reset_state()
+    out = run_ticket(tickets[args.ticket_id], erp, ApprovalStore(), Path(args.trace_dir) if args.trace_dir else None)
+    d = out["decision"]
+    print(f"Ticket:   {args.ticket_id}  intent={d['intent']}  decided_by={out['classification'].decided_by}")
+    print(f"Decision: {d['outcome']}  verdict={d['verdict']}  situations={', '.join(d['situations']) or '-'}")
+    who = d["targets"] or d["contacts"]
+    print("Routed:   " + (", ".join(f"{t['staff_id']} ({t['role']})" for t in who) or "-"))
+    if d["guard"]:
+        print(f"Guard:    allowed={d['guard'].get('allowed')} rules={d['guard'].get('rule_ids')}")
+    r = out["reply"]
+    print(f"Reply ({r.get('decided_by')}):\n  {r.get('text') or r.get('message')}")
+    print(f"Trace:    {out['trace_path']}")
+    return 0 if out["act"]["ok"] and r.get("ok") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
