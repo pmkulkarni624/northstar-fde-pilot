@@ -1,6 +1,8 @@
 """Guard eval: replay the labelled cases and report four counts, never one accuracy figure.
 
-    python guardrails/eval_guard.py          # exit 1 if any never-event case was missed
+    python guardrails/eval_guard.py            # the knowledge-graph guard (shapes.ttl)
+    python guardrails/eval_guard.py --python   # the runtime guard, northstar_pilot/guard.py
+    (exit 1 if any never-event case was missed)
 
 Counts (docs/guardrails_observability.md §5a):
   correct blocks   a bad action the guard stopped, with the expected rule ids
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 import statistics
 import sys
+import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -49,7 +52,24 @@ def classify(t: dict, d: dict) -> str:
     return "correct_allow" if d["allowed"] else "false_block"
 
 
+def _runtime_runner():
+    """Replay through northstar_pilot.guard on a throw-away copy of the data."""
+    import tempfile
+    sys.path.insert(0, str(HERE.parent))
+    from northstar_pilot import data
+    from tests._guard_cases import run_case
+    con = data.connect(_load(data, Path(tempfile.mkdtemp()) / "eval.db"))
+    return lambda t: run_case(con, t)
+
+
+def _load(data, path):
+    data.load_all(path)
+    return path
+
+
 def main() -> int:
+    use_python = "--python" in sys.argv[1:]
+    run = _runtime_runner() if use_python else None
     spec = yaml.safe_load((HERE / "tests.yaml").read_text())
     per_rule: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
     per_ne: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
@@ -57,8 +77,13 @@ def main() -> int:
     lat: list[float] = []
     missed: list[str] = []
     for t in spec["rule_tests"]:
-        with guard.with_overrides(t.get("overrides")):
-            d = guard.validate_action(t["tool"], t.get("args"), dict(t.get("ctx") or {}))
+        if run:
+            t0 = time.perf_counter()
+            d = run(t)
+            d["latency_ms"] = (time.perf_counter() - t0) * 1000
+        else:
+            with guard.with_overrides(t.get("overrides")):
+                d = guard.validate_action(t["tool"], t.get("args"), dict(t.get("ctx") or {}))
         lat.append(d["latency_ms"])
         k = classify(t, d)
         total[k] += 1
@@ -71,7 +96,7 @@ def main() -> int:
     def row(label: str, c: dict[str, int]) -> str:
         return f"{label:<14}" + "".join(f"{c.get(k, 0):>15}" for k in kinds)
 
-    print(f"guard versions: {guard.versions()}\n")
+    print(f"guard: {'runtime (northstar_pilot/guard.py)' if use_python else 'knowledge graph (shapes.ttl)'}; versions: {guard.versions()}\n")
     print(f"{'':<14}" + "".join(f"{k:>15}" for k in kinds))
     print("-" * 89)
     print(row("TOTAL", total))
