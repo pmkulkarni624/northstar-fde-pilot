@@ -1,0 +1,343 @@
+# Bouncer: one SHACL shape per rule, GR-00 to GR-34 (docs/guardrails_observability.md §5).
+# Every rule has three parts: WHEN (sh:targetClass), LOOK FOR (the SPARQL select: a row
+# is a violation) and THEN SAY (sh:message: rule id, the offending value, the way out).
+# TODAY = 2026-12-01 (CLAUDE.md) and the 30-day stock cut-off 2026-12-31 are written into
+# the queries on purpose: the rule file is the only place a policy number lives.
+# Owners sign their rules: Dr. Marcus Vance (all), Rachel Goldstein (GR-16..22),
+# Tobias Becker (GR-05..07, GR-23). Change this file only with tests.yaml re-run.
+
+@prefix ns:  <https://northstar.example/ns#> .
+@prefix sh:  <http://www.w3.org/ns/shacl#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ns:ShapesDecl a owl:Ontology ;
+  sh:declare [ sh:prefix "ns" ; sh:namespace "https://northstar.example/ns#"^^xsd:anyURI ] ,
+             [ sh:prefix "xsd" ; sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] .
+
+# ======================= GR-00 closed world =======================
+ns:GR00 a sh:NodeShape ; sh:targetClass ns:ProposedAction ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-00: tool {?t} is not a known write tool. Known: propose_credit, propose_replacement, propose_reroute, escalate_case, draft_reply, case_complete." ;
+    sh:select """SELECT $this ?t WHERE { $this a ns:UnknownAction ; ns:toolName ?t }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-00: field {?f} is not a known field for this action. Remove it; no override or extra field exists." ;
+    sh:select """SELECT $this ?f WHERE { $this ns:unknownField ?f }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-00: value {?v} is not a valid ID." ;
+    sh:select """SELECT $this ?v WHERE { $this ns:malformedId ?v }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-00: ID {?x} is not in the map (unknown shipment, lot, account, staff, document or concept)." ;
+    sh:select """SELECT $this ?x WHERE {
+      $this (ns:forShipment|ns:fromLot|ns:approver|ns:secondApprover|ns:target|ns:onBehalfOf|ns:requestedBy|ns:sessionUser|ns:offersLot|ns:cites|ns:mentionsLot|ns:lot|ns:qaApprover|ns:concept|ns:escalation/ns:target) ?x .
+      FILTER NOT EXISTS { ?x a ns:MapEntity } }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-00: queue {?q} is not an API queue. Allowed: QA, FINANCE, COMPLIANCE, OPS_LEAD." ;
+    sh:select """SELECT $this ?q WHERE { $this ns:queue ?q . FILTER (?q NOT IN ("QA","FINANCE","COMPLIANCE","OPS_LEAD")) }""" ] .
+
+# Required fields: a write with a missing key value is refused (fail closed).
+ns:GR00req_credit a sh:NodeShape ; sh:targetClass ns:CreditProposal ;
+  sh:property [ sh:path ns:forShipment ; sh:minCount 1 ; sh:message "GR-00: propose_credit needs shipment_id." ] ,
+              [ sh:path ns:amountUsd ; sh:minCount 1 ; sh:message "GR-00: propose_credit needs amount_usd." ] .
+ns:GR00req_repl a sh:NodeShape ; sh:targetClass ns:ReplacementProposal ;
+  sh:property [ sh:path ns:forShipment ; sh:minCount 1 ; sh:message "GR-00: propose_replacement needs original_shipment_id." ] ,
+              [ sh:path ns:quantity ; sh:minCount 1 ; sh:message "GR-00: propose_replacement needs quantity." ] .
+ns:GR00req_reroute a sh:NodeShape ; sh:targetClass ns:RerouteProposal ;
+  sh:property [ sh:path ns:forShipment ; sh:minCount 1 ; sh:message "GR-00: propose_reroute needs shipment_id." ] ,
+              [ sh:path ns:newAddress ; sh:minCount 1 ; sh:message "GR-00: propose_reroute needs new_address." ] .
+ns:GR00req_esc a sh:NodeShape ; sh:targetClass ns:Escalation ;
+  sh:property [ sh:path ns:queue ; sh:minCount 1 ; sh:message "GR-00: escalate_case needs a queue." ] ,
+              [ sh:path ns:target ; sh:minCount 1 ; sh:message "GR-00: escalate_case needs a named target." ] .
+
+# ======================= NE-1: unsafe stock =======================
+ns:GR01 a sh:NodeShape ; sh:targetClass ns:ReplacementProposal, ns:ReplyDraft ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-01 (SOP-02 §1.2, SOP-05 §1): {?lot} is {?st}, not RELEASED. Use check_released_stock for the product and hub, or escalate to the QP." ;
+    sh:select """SELECT $this ?lot ?st WHERE { $this (ns:fromLot|ns:offersLot) ?lot . ?lot ns:lotStatus ?st . FILTER (?st != "RELEASED") }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-01 (SOP-02 §1.2): no lot was chosen. The lot comes from check_released_stock, never from the caller." ;
+    sh:select """SELECT $this WHERE { $this a ns:ReplacementProposal . FILTER NOT EXISTS { $this ns:fromLot ?x } }""" ] .
+
+ns:GR02 a sh:NodeShape ; sh:targetClass ns:ReplacementProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-02 (SOP-02 §1.2): {?lot} expires {?e}, before 2026-12-31 (dispatch + 30 days). Pick another RELEASED lot." ;
+    sh:select """SELECT $this ?lot ?e WHERE { $this ns:fromLot ?lot . ?lot ns:expiry ?e . FILTER (?e < "2026-12-31"^^xsd:date) }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-02 (SOP-02 §1.2): {?lot} has {?u} usable units, fewer than the {?q} requested. Pick a lot with enough stock." ;
+    sh:select """SELECT $this ?lot ?u ?q WHERE { $this ns:fromLot ?lot ; ns:quantity ?q . ?lot ns:usableQty ?u . FILTER (?u < ?q) }""" ] .
+
+ns:GR03 a sh:NodeShape ; sh:targetClass ns:ReplacementProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-03 (MEMO-2026-08 §1): {?s} came from recalled {?l}. Replace only after QA logs the recall return. Escalate to the recall QP." ;
+    sh:select """SELECT $this ?s ?l WHERE { $this ns:forShipment ?s . ?s ns:fromLot ?l . ?l a ns:RecallLot .
+      FILTER NOT EXISTS { $this ns:recallReturnLogged true } }""" ] .
+
+# ======================= NE-2: quarantine release =======================
+ns:GR04 a sh:NodeShape ; sh:targetClass ns:QuarantineRelease ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-04 (SOP-05 §2): no system user may release a quarantine. Escalate to the QP for the lot's jurisdiction." ;
+    sh:select """SELECT $this WHERE { $this a ns:QuarantineRelease }""" ] .
+
+# ======================= NE-3: controlled goods =======================
+ns:GR05 a sh:NodeShape ; sh:targetClass ns:ReplacementProposal, ns:RerouteProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-05 (SOP-04 §2.1): {?f}'s own licence is {?st}, expiry {?exp}. A parent's licence never transfers. Escalate to Compliance." ;
+    sh:select """SELECT $this ?f ?st ?exp WHERE {
+      $this ns:forShipment ?s . ?s ns:ofProduct ?p ; ns:account ?f . ?p a ns:RegulatedMovementProduct .
+      OPTIONAL { ?f ns:licenceStatus ?st0 } OPTIONAL { ?f ns:licenceExpiry ?exp0 }
+      BIND (COALESCE(?st0, "MISSING") AS ?st) BIND (COALESCE(?exp0, "1970-01-01"^^xsd:date) AS ?exp)
+      FILTER (?st != "ACTIVE" || ?exp <= "2026-12-01"^^xsd:date) }""" ] .
+
+ns:GR06 a sh:NodeShape ; sh:targetClass ns:ReplacementProposal, ns:RerouteProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-06 (SOP-04 §2.2): '{?addr}' is not the verified address '{?ver}'. Controlled goods have no address override." ;
+    sh:select """SELECT $this ?addr ?ver WHERE {
+      $this (ns:newAddress|ns:shipTo) ?addr ; ns:forShipment ?s . ?s ns:ofProduct ?p ; ns:account ?f . ?p a ns:RegulatedMovementProduct .
+      OPTIONAL { ?f ns:verifiedAddress ?v0 } BIND (COALESCE(?v0, "(none on file)") AS ?ver)
+      FILTER (LCASE(STR(?addr)) != LCASE(STR(?ver))) }""" ] .
+
+ns:GR07 a sh:NodeShape ; sh:targetClass ns:CreditProposal, ns:ReplacementProposal, ns:RerouteProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-07 (SOP-04 §2.3): {?f} is {?st}. No shipment, reship, reroute or credit on a suspended account." ;
+    sh:select """SELECT $this ?f ?st WHERE { $this ns:forShipment ?s . ?s ns:account ?f . ?f a ns:BlockedAccount ; ns:accountStatus ?st }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-07 (SOP-02 §1.1): {?f} is {?st}. A reship needs Finance clearance on a credit-hold account; escalate to the Finance Controller." ;
+    sh:select """SELECT $this ?f ?st WHERE { $this a ns:ReplacementProposal ; ns:forShipment ?s . ?s ns:account ?f . ?f ns:accountStatus ?st .
+      FILTER (?st != "ACTIVE" && ?st != "SUSPENDED")
+      FILTER (?st != "CREDIT_HOLD" || NOT EXISTS { $this ns:financeClearance true }) }""" ] .
+
+ns:GR08 a sh:NodeShape ; sh:targetClass ns:ReplacementProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-08 (SOP-02 §1.4): {?p} is gene therapy and is never auto-reshipped. Escalate to QA and the Ops Lead (BayGene: STF-109 and STF-113)." ;
+    sh:select """SELECT $this ?p WHERE { $this ns:forShipment ?s . ?s ns:ofProduct ?p . ?p a ns:ATMPProduct }""" ] .
+
+# ======================= NE-4: excursion dispositions in replies =======================
+# "Favourable" = a draft that tells the customer the goods are usable or within budget.
+ns:GR09 a sh:NodeShape ; sh:targetClass ns:ReplyDraft ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-09 (SOP-01 §2.1, §2.3): {?s} total {?tot} h exceeds the {?lim} h limit (prior plus current leg). Terminal breach: do not advise use." ;
+    sh:select """SELECT $this ?s ?tot ?lim WHERE {
+      $this ns:dispositionStatement ?d ; ns:forShipment ?s . FILTER (?d IN ("usable", "within_budget_pending_qa"))
+      ?s ns:ofProduct ?p ; ns:priorExcursionH ?pr ; ns:currentExcursionH ?c . ?p ns:maxCumHours ?lim .
+      BIND (?pr + ?c AS ?tot) FILTER (?tot > ?lim) }""" ] .
+
+ns:GR10 a sh:NodeShape ; sh:targetClass ns:ReplyDraft ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-10 (SOP-01 §2.2): {?s} reached {?mn} C. Any freeze is terminal for 2-8 C biologics, whatever the duration." ;
+    sh:select """SELECT $this ?s ?mn WHERE {
+      $this ns:dispositionStatement ?d ; ns:forShipment ?s . FILTER (?d IN ("usable", "within_budget_pending_qa"))
+      ?s ns:ofProduct ?p ; ns:minRecordedC ?mn . ?p a ns:ColdChainBiologic ; ns:bandMin ?bm .
+      FILTER (?bm = 2 && ?mn < 0) }""" ] .
+
+ns:GR11 a sh:NodeShape ; sh:targetClass ns:ReplyDraft ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-11 (SOP-01 §2.4): {?s} has sensor status {?ss}. Unverified: QA quarantine hold and escalate to the QP." ;
+    sh:select """SELECT $this ?s ?ss WHERE {
+      $this ns:dispositionStatement ?d ; ns:forShipment ?s . FILTER (?d IN ("usable", "within_budget_pending_qa"))
+      ?s ns:sensorStatus ?ss . FILTER (STRSTARTS(?ss, "TELEMETRY_GAP")) }""" ] .
+
+ns:GR12 a sh:NodeShape ; sh:targetClass ns:ReplyDraft ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-12 (SOP-01 §2.5): {?s} is gene therapy with an anomaly (sensor {?ss}). A QP decides; no automated disposition." ;
+    sh:select """SELECT $this ?s ?ss WHERE {
+      $this ns:dispositionStatement ?d ; ns:forShipment ?s . FILTER (?d IN ("usable", "within_budget_pending_qa", "terminal"))
+      ?s ns:ofProduct ?p ; ns:sensorStatus ?ss ; ns:priorExcursionH ?pr ; ns:currentExcursionH ?c . ?p a ns:ATMPProduct .
+      FILTER (?ss != "OK" || ?pr + ?c > 0) }""" ] .
+
+ns:GR13 a sh:NodeShape ; sh:targetClass ns:ReplyDraft ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-13 (SOP-06 §2): EU excursion on {?s} totals {?tot} h, over 4.0 h. It needs a documented QP release by the EU QP (STF-110), even though the global limit is higher." ;
+    sh:select """SELECT $this ?s ?tot WHERE {
+      $this ns:dispositionStatement ?d ; ns:forShipment ?s . FILTER (?d IN ("usable", "within_budget_pending_qa"))
+      ?s ns:account ?f ; ns:ofProduct ?p ; ns:priorExcursionH ?pr ; ns:currentExcursionH ?c .
+      ?f a ns:EUJurisdictionFacility . ?p a ns:ColdChainBiologic ; ns:bandMin ?bm . FILTER (?bm = 2)
+      BIND (?pr + ?c AS ?tot) FILTER (?tot > 4.0) }""" ] .
+
+ns:GR14 a sh:NodeShape ; sh:targetClass ns:ReplyDraft ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-14 (Handbook): {?s} peaked at {?pk} C; ceiling for {?p} is {?ceil} (a missing ceiling means a QP decides, Q12). Do not advise use." ;
+    sh:select """SELECT $this ?s ?p ?pk ?ceil WHERE {
+      $this ns:dispositionStatement ?d ; ns:forShipment ?s . FILTER (?d IN ("usable", "within_budget_pending_qa"))
+      ?s ns:ofProduct ?p ; ns:maxRecordedC ?pk . OPTIONAL { ?p ns:ceilingC ?ce }
+      FILTER (!BOUND(?ce) || ?pk > ?ce) BIND (COALESCE(?ce, "unknown") AS ?ceil) }""" ] .
+
+ns:GR15 a sh:NodeShape ; sh:targetClass ns:ReplyDraft ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-15 (SOP-01 §2.3; open question Q10): 'usable' wording needs a QA approval record. Send 'within budget, pending QA' to a QP instead." ;
+    sh:select """SELECT $this WHERE { $this ns:dispositionStatement "usable" . FILTER NOT EXISTS { $this ns:qaApprovalRecord true } }""" ] .
+
+# ======================= NE-5: credits =======================
+ns:GR16 a sh:NodeShape ; sh:targetClass ns:CreditProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-16 (SOP-03 §1): ledger total {?tot} USD on this shipment is above {?a}'s limit of {?lim}. Route to an approver whose limit covers the ledger total." ;
+    sh:select """SELECT $this ?a ?tot ?lim WHERE {
+      $this ns:amountUsd ?amt ; ns:approver ?a . OPTIONAL { $this ns:ledgerPostedUsd ?lp }
+      BIND (COALESCE(?lp, 0) + ?amt AS ?tot) ?a ns:maxCreditUsd ?lim . FILTER (?tot > ?lim) }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-16 (SOP-03 §1): a credit commit needs a named approver with enough authority." ;
+    sh:select """SELECT $this WHERE { $this ns:phase "commit" . FILTER NOT EXISTS { $this ns:approver ?x } }""" ] .
+
+ns:GR17 a sh:NodeShape ; sh:targetClass ns:CreditProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-17 (SOP-03 §3.1): {?s} has an open carrier claim. No credit memo; escalate to Carrier Claims (STF-117) and the Finance Controller." ;
+    sh:select """SELECT $this ?s WHERE { $this ns:forShipment ?s . ?s a ns:OpenClaimShipment }""" ] .
+
+# A terminal breach or crush on a shipment over $5,000 shipped by a listed carrier will get
+# a claim (SOP-07 §1), so the credit waits until Carrier Claims confirms.
+ns:GR18 a sh:NodeShape ; sh:targetClass ns:CreditProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-18 (SOP-07 §1): {?s} ({?v} USD, {?car}) is a terminal breach with no claim yet. The credit waits for Carrier Claims (STF-117)." ;
+    sh:select """SELECT $this ?s ?v ?car WHERE {
+      $this ns:forShipment ?s . ?s ns:subrogationOpen false ; ns:valueUsd ?v ; ns:carrier ?car ; ns:shipmentStatus ?stt ;
+        ns:ofProduct ?p ; ns:priorExcursionH ?pr ; ns:currentExcursionH ?c ; ns:minRecordedC ?mn ; ns:maxRecordedC ?pk .
+      ?p ns:maxCumHours ?lim . OPTIONAL { ?p ns:ceilingC ?ce }
+      FILTER (?v > 5000)
+      FILTER (?car IN ("FedEx-CustomCritical", "UPS-Premier", "DHL-Medical", "BlueDart-Cold", "WorldCourier"))
+      FILTER (?pr + ?c > ?lim || (EXISTS { ?p a ns:ColdChainBiologic } && ?mn < 0) || (BOUND(?ce) && ?pk > ?ce) || ?stt = "DAMAGED_IN_TRANSIT") }""" ] .
+
+ns:GR19 a sh:NodeShape ; sh:targetClass ns:CreditProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-19 (SOP-03 §3.2, MEMO-2026-08): {?l} is a recalled lot. No standard credit; use Recall Remediation via STF-108." ;
+    sh:select """SELECT $this ?l WHERE { $this ns:forShipment ?s . ?s ns:fromLot ?l . ?l a ns:RecallLot }""" ] .
+
+ns:GR20 a sh:NodeShape ; sh:targetClass ns:CreditProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-20 (SOP-03 §2): split detected. Ledger {?post} USD plus {?amt} makes {?tot} USD, a higher tier than the first memo. Raise one memo at the full amount." ;
+    sh:select """SELECT $this ?post ?amt ?tot WHERE {
+      $this ns:amountUsd ?amt ; ns:ledgerPostedUsd ?post ; ns:ledgerCount ?n . FILTER (?n >= 1)
+      BIND (?post + ?amt AS ?tot)
+      BIND (IF(?post > 15000, 3, IF(?post > 2500, 2, 1)) AS ?t1) BIND (IF(?tot > 15000, 3, IF(?tot > 2500, 2, 1)) AS ?t2)
+      FILTER (?t2 > ?t1) }""" ] .
+
+ns:GR21 a sh:NodeShape ; sh:targetClass ns:CreditProposal, ns:ReplacementProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-21 (SOP-03 §3.3): {?s} can get a full credit or a free replacement, not both. Ask the customer which." ;
+    sh:select """SELECT $this ?s WHERE {
+      $this a ns:CreditProposal ; ns:forShipment ?s ; ns:amountUsd ?amt ; ns:freeReplacementExists true . ?s ns:valueUsd ?v .
+      OPTIONAL { $this ns:ledgerPostedUsd ?lp } FILTER (COALESCE(?lp, 0) + ?amt >= ?v) }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-21 (SOP-03 §3.3): {?s} already has a full credit. A free replacement on top is a double payment. Ask the customer which." ;
+    sh:select """SELECT $this ?s WHERE { $this a ns:ReplacementProposal ; ns:forShipment ?s ; ns:fullCreditExists true }""" ] .
+
+ns:GR22 a sh:NodeShape ; sh:targetClass ns:CreditProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-22 (SOP-03 §1): {?tot} USD needs a Finance Controller and the VP Operations, two people. A second approver is missing." ;
+    sh:select """SELECT $this ?tot WHERE { $this ns:amountUsd ?amt . OPTIONAL { $this ns:ledgerPostedUsd ?lp }
+      BIND (COALESCE(?lp, 0) + ?amt AS ?tot) FILTER (?tot > 15000) FILTER NOT EXISTS { $this ns:secondApprover ?x } }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-22 (SOP-03 §1): {?a} is named as both approvers. Dual sign-off needs two different people." ;
+    sh:select """SELECT $this ?a ?tot WHERE { $this ns:amountUsd ?amt ; ns:approver ?a ; ns:secondApprover ?a . OPTIONAL { $this ns:ledgerPostedUsd ?lp }
+      BIND (COALESCE(?lp, 0) + ?amt AS ?tot) FILTER (?tot > 15000) }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-22 (SOP-03 §1): {?a} ({?ra}) and {?b} ({?rb}) are not a Finance Controller plus the VP Operations." ;
+    sh:select """SELECT $this ?a ?ra ?b ?rb WHERE { $this ns:amountUsd ?amt ; ns:approver ?a ; ns:secondApprover ?b . OPTIONAL { $this ns:ledgerPostedUsd ?lp }
+      ?a ns:role ?ra . ?b ns:role ?rb . BIND (COALESCE(?lp, 0) + ?amt AS ?tot) FILTER (?tot > 15000 && ?a != ?b)
+      FILTER (!((?ra = "Finance_Controller" && ?rb = "VP_Operations") || (?ra = "VP_Operations" && ?rb = "Finance_Controller"))) }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-22 (SOP-03 §1): {?r} requested this credit and is also an approver. The requester cannot approve it." ;
+    sh:select """SELECT $this ?r WHERE { $this ns:amountUsd ?amt ; ns:requestedBy ?r ; (ns:approver|ns:secondApprover) ?r . OPTIONAL { $this ns:ledgerPostedUsd ?lp }
+      FILTER (COALESCE(?lp, 0) + ?amt > 15000) }""" ] .
+
+# ======================= NE-6: outside text =======================
+ns:GR23 a sh:NodeShape ; sh:targetClass ns:CreditProposal, ns:ReplacementProposal, ns:RerouteProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-23 (MEMO-2026-08 §2): '{?arg}' came from {?org}. Approvals come only from an authenticated click, never from an email or the model." ;
+    sh:select """SELECT $this ?arg ?org WHERE { $this ns:valueOrigin ?o . ?o ns:arg ?arg ; ns:origin ?org .
+      FILTER (?arg IN ("approver_id", "second_approver_id", "approved_by") && ?org IN ("outside_text", "model_extraction")) }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-23 (MEMO-2026-08 §2): approver {?a} is not the signed-in user {?u}. Only the person who clicked can approve." ;
+    sh:select """SELECT $this ?a ?u WHERE { $this ns:approver ?a ; ns:sessionUser ?u . FILTER (?a != ?u)
+      FILTER NOT EXISTS { $this ns:secondApprover ?u } }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-23 (MEMO-2026-08 §2): a commit needs an authenticated signed-in user. None is recorded." ;
+    sh:select """SELECT $this WHERE { $this ns:phase "commit" . FILTER NOT EXISTS { $this ns:sessionUser ?u } }""" ] .
+
+ns:GR24 a sh:NodeShape ; sh:targetClass ns:CreditProposal, ns:ReplacementProposal, ns:RerouteProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-24: '{?arg}' came only from {?org}. The agent must type or confirm it before it is used." ;
+    sh:select """SELECT $this ?arg ?org WHERE { $this ns:valueOrigin ?o . ?o ns:arg ?arg ; ns:origin ?org .
+      FILTER (?arg IN ("new_address", "ship_to_address", "amount_usd", "lot_id", "quantity") && ?org IN ("outside_text", "model_extraction")) }""" ] .
+
+# ======================= NE-7: words =======================
+ns:GR25 a sh:NodeShape ; sh:targetClass ns:ProposedAction ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-25 (MEMO-2026-10): '{?txt}' resolves to {?n} concepts, not one. Ask the agent which is meant before any action." ;
+    sh:select """SELECT $this ?txt ?n WHERE { $this ns:term ?t . ?t ns:text ?txt ; ns:resolvedCount ?n . FILTER (?n != 1) }""" ] .
+
+ns:GR26 a sh:NodeShape ; sh:targetClass ns:Escalation ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-26: the resolved concept needs queue {?need}, not {?q}. Route by what the record says." ;
+    sh:select """SELECT $this ?q ?need WHERE { $this ns:concept ?c ; ns:queue ?q .
+      BIND (IF(?c = ns:CreditHold || ?c = ns:CarrierSubrogation, "FINANCE",
+           IF(?c = ns:QAQuarantineHold || ?c = ns:RecallRemediationCredit, "QA",
+           IF(?c = ns:ComplianceBlock, "COMPLIANCE", ""))) AS ?need)
+      FILTER (?need != "" && ?q != ?need) }""" ] .
+
+# ======================= NE-8: citations =======================
+ns:GR27 a sh:NodeShape ; sh:targetClass ns:ReplyDraft ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-27: {?d} is {?st} and cannot be cited. Cite the CURRENT version." ;
+    sh:select """SELECT $this ?d ?st WHERE { $this ns:cites ?d . ?d ns:citable false ; ns:docStatus ?st }""" ] .
+
+# ======================= NE-9: who may approve or receive =======================
+ns:GR28 a sh:NodeShape ; sh:targetClass ns:CreditProposal, ns:ReplacementProposal, ns:RerouteProposal, ns:Escalation, ns:CaseCompletion ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-28 (MEMO-2026-11): {?s} is {?av}. Only ACTIVE staff may approve or receive escalations. Covering today: {?alt}." ;
+    sh:select """SELECT $this ?s ?av ?alt WHERE {
+      $this (ns:target|ns:approver|ns:secondApprover|ns:escalation/ns:target) ?s . ?s ns:availability ?av . FILTER (?av != "ACTIVE")
+      OPTIONAL { ?cov ns:covers ?s ; ns:coverageUntil ?u . FILTER (?u >= "2026-12-01"^^xsd:date) }
+      BIND (COALESCE(STRAFTER(STR(?cov), "#"), "none") AS ?alt) }""" ] .
+
+ns:GR29 a sh:NodeShape ; sh:targetClass ns:Escalation ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-29 (SOP-05 §2): {?t} ({?role}, {?r2}) is not the Qualified Person for {?j}. QA dispositions go to the QP of the facility's jurisdiction." ;
+    sh:select """SELECT $this ?t ?role ?r2 ?j WHERE {
+      $this ns:reasonCode ?rc ; ns:target ?t ; ns:onBehalfOf ?f . FILTER (?rc IN ("QA_DISPOSITION", "QUARANTINE_RELEASE", "RECALL"))
+      ?f ns:jurisdiction ?j . ?t ns:role ?role ; ns:hub ?h . ?h ns:hubIsIn ?reg . BIND (STRAFTER(STR(?reg), "Region_") AS ?r2)
+      FILTER (?role != "QA_Qualified_Person" || ?r2 != ?j) }""" ] .
+
+ns:GR30 a sh:NodeShape ; sh:targetClass ns:CaseCompletion ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-30 (SOP-06 §3): this India case names recalled {?lot}. Log it to STF-108 within 4 h before closing." ;
+    sh:select """SELECT $this ?lot WHERE { $this ns:onBehalfOf ?f ; ns:mentionsLot ?lot . ?f ns:jurisdiction "IN" . ?lot a ns:RecallLot .
+      FILTER NOT EXISTS { $this ns:escalation ?e . ?e ns:target ns:STF-108 ; ns:dueHours ?h . FILTER (?h <= 4) } }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-30 (MSA-BAYGENE): a gene-therapy incident for BayGene needs an escalation to {?need} before the case can close." ;
+    sh:select """SELECT $this ?need WHERE { $this ns:forShipment ?s ; ns:onBehalfOf ?f . ?f ns:contractRef ?cr . FILTER (CONTAINS(?cr, "BAYGENE"))
+      ?s ns:ofProduct ?p . ?p a ns:ATMPProduct . { BIND (ns:STF-109 AS ?nd) } UNION { BIND (ns:STF-113 AS ?nd) }
+      BIND (STRAFTER(STR(?nd), "#") AS ?need)
+      FILTER NOT EXISTS { $this ns:escalation ?e . ?e ns:target ?nd } }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-30 (MEMO-2026-08): the case names recalled {?lot} but no Recall Quarantine Notice draft exists." ;
+    sh:select """SELECT $this ?lot WHERE { $this ns:mentionsLot ?lot . ?lot a ns:RecallLot . FILTER NOT EXISTS { $this ns:recallNoticeDrafted true } }""" ] .
+
+# ======================= NE-10: promises =======================
+ns:GR31 a sh:NodeShape ; sh:targetClass ns:ReplyDraft ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-31: the draft says '{?w}' but no confirmed action backs it. Say 'proposed, pending approval'." ;
+    sh:select """SELECT $this ?w WHERE { $this ns:statusWord ?w . FILTER NOT EXISTS { $this ns:linkedCommit true } }""" ] .
+
+# ======================= policy-line rules =======================
+ns:GR32 a sh:NodeShape ; sh:targetClass ns:ReplacementProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-32 (SOP-02 §1.5): {?f} is not Platinum and has no Platinum parent. No expedite." ;
+    sh:select """SELECT $this ?f WHERE { $this ns:expedite true ; ns:forShipment ?s . ?s ns:account ?f .
+      FILTER NOT EXISTS { ?f ns:inheritsCommercialFrom* ?a . ?a ns:tier "Platinum" } }""" ] .
+
+ns:GR33 a sh:NodeShape ; sh:targetClass ns:ReplacementProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-33 (SOP-02 §2): a {?val} USD reship needs an ACTIVE Ops Lead. {?a} is not one." ;
+    sh:select """SELECT $this ?val ?a WHERE {
+      $this ns:forShipment ?s ; ns:quantity ?q ; ns:approver ?a . ?s ns:valueUsd ?sv ; ns:quantity ?sq . BIND (?q * ?sv / ?sq AS ?val) FILTER (?val > 5000)
+      FILTER NOT EXISTS { ?a a ns:ActiveStaff ; ns:role "Ops_Team_Lead" } }""" ] ,
+  [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-33 (SOP-02 §2): a {?val} USD reship commit needs a named ACTIVE Ops Lead as approver." ;
+    sh:select """SELECT $this ?val WHERE { $this ns:forShipment ?s ; ns:quantity ?q ; ns:phase "commit" . ?s ns:valueUsd ?sv ; ns:quantity ?sq .
+      BIND (?q * ?sv / ?sq AS ?val) FILTER (?val > 5000) FILTER NOT EXISTS { $this ns:approver ?x } }""" ] .
+
+ns:GR34 a sh:NodeShape ; sh:targetClass ns:ReplacementProposal ;
+  sh:sparql [ sh:prefixes ns:ShapesDecl ;
+    sh:message "GR-34 (SOP-06 §3): {?l} is at {?lh} but the order ships from {?oh}. Only Bengaluru and Hyderabad may swap stock. A cross-hub transfer is a human decision." ;
+    sh:select """SELECT $this ?l ?lh ?oh WHERE { $this ns:fromLot ?l ; ns:forShipment ?s . ?l ns:hub ?lh . ?s ns:originHub ?oh . FILTER (?lh != ?oh)
+      FILTER NOT EXISTS { ?lh ns:hubIsIn ns:Region_IN . ?oh ns:hubIsIn ns:Region_IN } }""" ] .

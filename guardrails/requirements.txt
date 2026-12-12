@@ -1,0 +1,4 @@
+rdflib>=7
+pyshacl>=0.30
+owlrl>=7
+pyyaml

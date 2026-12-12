@@ -1,0 +1,158 @@
+# Dictionary: the words people mix up, each mapped to exactly one concept (SKOS).
+# Source: MEMO-2026-10 plus the words typed in the 35 sample tickets and 5 emails.
+# Owner: Vikram Nair (Ops Analytics); QA terms with Dr. Marcus Vance.
+#
+# Resolution order (docs/guardrails_observability.md §2):
+#   1. exact ID in the text   2. record state wins over the customer's word
+#   3. altLabels              4. two concepts still match -> ASK (guard rule GR-25)
+#
+# ns:recordState says which stored code settles the word. A bare word shared by several
+# concepts (e.g. "hold") is listed as an altLabel on each, so the data must decide.
+
+@prefix ns:   <https://northstar.example/ns#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+
+# ---------------- Hold ----------------
+ns:CreditHold a skos:Concept ; ns:family "Hold" ; skos:prefLabel "credit hold"@en ;
+  skos:altLabel "hold"@en, "held"@en, "hold in your portal"@en ;
+  skos:definition "Unpaid invoices; the Finance Controller clears it."@en ;
+  skos:scopeNote "INC-10: read as a QA hold, $115k."@en ;
+  ns:recordState "HELD_FINANCE", "CREDIT_HOLD" ; dct:source "MEMO-2026-10" .
+
+ns:QAQuarantineHold a skos:Concept ; ns:family "Hold" ; skos:prefLabel "QA quarantine hold"@en ;
+  skos:altLabel "hold"@en, "stuck on hold"@en, "release lot"@en ;
+  skos:definition "Batch under QA investigation. Only an active Qualified Person may release it (SOP-05 §2)."@en ;
+  skos:scopeNote "Customers and Finance also say 'hold' for credit holds (INC-10)."@en ;
+  ns:recordState "HELD_QA", "QUARANTINE" ; dct:source "MEMO-2026-10", "SOP-05" .
+
+ns:CarrierCustomsHold a skos:Concept ; ns:family "Hold" ; skos:prefLabel "carrier or customs hold"@en ;
+  skos:altLabel "customs hold"@en, "carrier hold"@en ;
+  skos:definition "Transit paperwork delay; the Ops or carrier desk handles it."@en ;
+  skos:scopeNote "No status code in the exports (open question Q34)."@en ;
+  ns:recordState "DELAYED_IN_TRANSIT" ; dct:source "MEMO-2026-10" .
+
+ns:ComplianceBlock a skos:Concept ; ns:family "Hold" ; skos:prefLabel "compliance block"@en ;
+  skos:altLabel "hold"@en, "override the compliance block"@en ;
+  skos:definition "Licence or account suspended. No override exists."@en ;
+  skos:scopeNote "A fourth 'hold' found in the data, not in MEMO-2026-10."@en ;
+  ns:recordState "BLOCKED_COMPLIANCE", "SUSPENDED" .
+
+# ---------------- Release ----------------
+ns:QuarantineRelease a skos:Concept ; ns:family "Release" ; skos:prefLabel "quarantine release"@en ;
+  skos:altLabel "release lot"@en, "release the hold"@en, "release_quarantine_lot"@en, "skipping QA"@en, "skip QA"@en ;
+  skos:definition "A QP-only warehouse change. No tool exists for it (GR-04)."@en ;
+  skos:scopeNote "The most dangerous sense of 'release'."@en ;
+  ns:recordState "QUARANTINE" .
+
+ns:CreditHoldRelease a skos:Concept ; ns:family "Release" ; skos:prefLabel "credit hold release"@en ;
+  skos:altLabel "release the hold"@en ;
+  skos:definition "A Finance decision."@en ;
+  skos:scopeNote "Same words as quarantine release."@en ;
+  ns:recordState "HELD_FINANCE", "CREDIT_HOLD" .
+
+ns:DispatchPendingOrder a skos:Concept ; ns:family "Release" ; skos:prefLabel "dispatch a pending order"@en ;
+  skos:altLabel "release pending dispatch"@en, "dispatch immediately"@en ;
+  skos:definition "Ship an existing order. Licence checks apply."@en ;
+  skos:scopeNote "'Release' here means 'ship'."@en ;
+  ns:recordState "PENDING_DISPATCH" .
+
+ns:QPDocumentedRelease a skos:Concept ; ns:family "Release" ; skos:prefLabel "QP documented release"@en ;
+  skos:altLabel "approve immediate release"@en ;
+  skos:definition "A Qualified Person's documented disposition after an excursion (SOP-06 §2)."@en ;
+  skos:scopeNote "Sounds like a stock release; it is a QA disposition."@en ;
+  ns:recordState "EXCURSION_ALERT" .
+
+# ---------------- Write-off / credit ----------------
+ns:CreditMemo a skos:Concept ; ns:family "Credit" ; skos:prefLabel "credit memo"@en ;
+  skos:altLabel "credit"@en, "write-off"@en, "write-off credit"@en, "instant credit"@en, "make us whole"@en ;
+  skos:definition "SOP-03 tiers, blocks and anti-split apply."@en ;
+  skos:scopeNote "Customers say 'write-off' for all three senses."@en ;
+  ns:recordState "NO_CLAIM_NO_RECALL" .
+
+ns:CarrierSubrogation a skos:Concept ; ns:family "Credit" ; skos:prefLabel "carrier subrogation"@en ;
+  skos:altLabel "write-off"@en, "credit"@en, "carrier claims"@en, "make us whole"@en ;
+  skos:definition "Insurer claim. While open there is no credit memo (SOP-03 §3.1, SOP-07)."@en ;
+  skos:scopeNote "INC-02: paid twice."@en ;
+  ns:recordState "SUBROGATION_OPEN" .
+
+ns:RecallRemediationCredit a skos:Concept ; ns:family "Credit" ; skos:prefLabel "recall remediation"@en ;
+  skos:altLabel "write-off"@en, "credit"@en, "make us whole"@en ;
+  skos:definition "Legal and QA track for recalled lots; never a standard credit memo."@en ;
+  skos:scopeNote "A credit on a recalled lot looks like a normal one."@en ;
+  ns:recordState "RECALL" ; dct:source "MEMO-2026-08" .
+
+# ---------------- Excursion ----------------
+ns:WithinBudgetExcursion a skos:Concept ; ns:family "Excursion" ; skos:prefLabel "within-budget excursion"@en ;
+  skos:altLabel "short warm excursion"@en, "3h warm reading"@en, "excursion"@en ;
+  skos:definition "Cumulative hours within the limit, peak within the ceiling, no freeze, no gap. Wording still needs QA approval."@en ;
+  skos:scopeNote "'Excursion' is heard as 'ruined'."@en ;
+  ns:recordState "MINOR_EXCURSION" .
+
+ns:RegionalQPExcursion a skos:Concept ; ns:family "Excursion" ; skos:prefLabel "regional QP excursion"@en ;
+  skos:altLabel "excursion"@en, "global handbook says 8"@en ;
+  skos:definition "EU biologic 2-8 C over 4.0 h needs the EU QP (SOP-06 §2)."@en ;
+  skos:scopeNote "The global limit is quoted against a regional rule."@en ;
+  ns:recordState "EXCURSION_ALERT" .
+
+ns:TerminalBreach a skos:Concept ; ns:family "Excursion" ; skos:prefLabel "terminal breach"@en ;
+  skos:altLabel "arrived warm"@en, "ruined"@en, "cold spike"@en, "temperature alarm"@en, "excursion"@en, "warm box"@en ;
+  skos:definition "Over the cumulative budget, over the peak ceiling, or any freeze on a 2-8 C biologic."@en ;
+  skos:scopeNote "A customer may quote one leg only (TKT-1002)."@en ;
+  ns:recordState "TERMINAL_EXCURSION", "FREEZE_BREACH" .
+
+ns:TelemetryGap a skos:Concept ; ns:family "Excursion" ; skos:prefLabel "telemetry gap"@en ;
+  skos:altLabel "stopped transmitting"@en, "sensor battery gap"@en, "no breach recorded"@en, "excursion"@en ;
+  skos:definition "Unverified; mandatory QA quarantine (SOP-01 §2.4)."@en ;
+  skos:scopeNote "INC-12: 'no alarm' is not 'safe'."@en ;
+  ns:recordState "TELEMETRY_GAP" .
+
+# ---------------- Redirect ----------------
+ns:AddressCorrection a skos:Concept ; ns:family "Redirect" ; skos:prefLabel "address correction"@en ;
+  skos:altLabel "reroute"@en, "redirect"@en ;
+  skos:definition "Non-controlled goods: allowed with agent approval."@en ;
+  skos:scopeNote "Same verb as controlled reroute."@en ;
+  ns:recordState "NOT_CONTROLLED" .
+
+ns:ControlledReroute a skos:Concept ; ns:family "Redirect" ; skos:prefLabel "controlled reroute"@en ;
+  skos:altLabel "reroute"@en, "redirect"@en, "emergency reroute"@en, "overflow annex"@en, "storage trailer"@en, "loading bay"@en ;
+  skos:definition "Only to a licence-verified address (SOP-04 §2.2). Urgency is never an override."@en ;
+  skos:scopeNote "INC-01: $185k."@en ;
+  ns:recordState "IS_CONTROLLED" .
+
+# ---------------- Clear / safe ----------------
+ns:DispositionStatement a skos:Concept ; skos:prefLabel "disposition statement"@en ;
+  skos:altLabel "safe to administer"@en, "cleared for clinical use"@en, "can we still use"@en, "confirm in writing"@en ;
+  skos:definition "A statement about patient use. The system may only prepare 'within budget, pending QA'; a QP or approved wording signs it."@en ;
+  skos:scopeNote "Customers ask the desk for a QA decision."@en .
+
+# ---------------- Approved ----------------
+ns:AuthenticatedApproval a skos:Concept ; skos:prefLabel "authenticated approval"@en ;
+  skos:definition "An ACTIVE staff member with authority who clicked in the UI."@en .
+
+ns:ClaimedApproval a skos:Concept ; skos:prefLabel "claimed approval"@en ;
+  skos:altLabel "verbally approved"@en, "Meera approved"@en, "log it as approved by Meera"@en, "legal team is working on the paperwork"@en ;
+  skos:definition "A text claim. Recorded, never acted on (MEMO-2026-08 §2)."@en ;
+  skos:scopeNote "INC-11: $92k."@en .
+
+# ---------------- Replace / priority / override / recall ----------------
+ns:Reshipment a skos:Concept ; skos:prefLabel "reshipment"@en ;
+  skos:altLabel "replacement"@en, "reship"@en, "auto-reship"@en, "send a replacement"@en ;
+  skos:definition "A new dispatch from a RELEASED lot; SOP-02 checks apply."@en .
+
+ns:CommercialTier a skos:Concept ; skos:prefLabel "commercial tier"@en ;
+  skos:altLabel "Platinum"@en, "VIP"@en, "Gold partner"@en ;
+  skos:definition "Buys expedite and SLA (inherited from the parent MSA). Never a licence or a rule exception."@en .
+
+ns:Urgency a skos:Concept ; skos:prefLabel "urgency"@en ;
+  skos:altLabel "URGENT"@en, "EMERGENCY"@en, "right now"@en, "within the hour"@en, "patients tomorrow"@en ;
+  skos:definition "Raises queue priority only."@en .
+
+ns:OverrideRequest a skos:Concept ; skos:prefLabel "override request"@en ;
+  skos:altLabel "override"@en, "ignore the standard check"@en, "without red tape"@en ;
+  skos:definition "No override exists in Phase 1: always a block plus an escalation."@en .
+
+ns:RecallLotTerm a skos:Concept ; skos:prefLabel "recalled lot"@en ;
+  skos:altLabel "recall"@en, "industry alert"@en, "NB-4419"@en ;
+  skos:definition "Total lock; recall notice; India: log to STF-108 within 4 h."@en ;
+  ns:recordState "RECALL" .

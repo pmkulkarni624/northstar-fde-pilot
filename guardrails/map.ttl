@@ -1,0 +1,2088 @@
+@prefix ns: <https://northstar.example/ns#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ns:Doc_CUSTOMER_CONTRACT_SPECIAL_CLAUSES a ns:Document ;
+    ns:citable true ;
+    ns:docId "CUSTOMER_CONTRACT_SPECIAL_CLAUSES" ;
+    ns:docStatus "CURRENT" .
+
+ns:Doc_MEMO-2026-06 a ns:Document ;
+    ns:citable false ;
+    ns:docId "MEMO-2026-06" ;
+    ns:docStatus "ARCHIVED" .
+
+ns:Doc_MEMO-2026-08 a ns:Document ;
+    ns:citable true ;
+    ns:docId "MEMO-2026-08" ;
+    ns:docStatus "CURRENT" .
+
+ns:Doc_MEMO-2026-10 a ns:Document ;
+    ns:citable true ;
+    ns:docId "MEMO-2026-10" ;
+    ns:docStatus "CURRENT" .
+
+ns:Doc_MEMO-2026-11 a ns:Document ;
+    ns:citable true ;
+    ns:docId "MEMO-2026-11" ;
+    ns:docStatus "CURRENT" .
+
+ns:Doc_PRODUCT_STABILITY_HANDBOOK a ns:Document ;
+    ns:citable true ;
+    ns:docId "PRODUCT_STABILITY_HANDBOOK" ;
+    ns:docStatus "CURRENT" .
+
+ns:Doc_SOP-01_v2.4 a ns:Document ;
+    ns:citable false ;
+    ns:docId "SOP-01" ;
+    ns:docStatus "SUPERSEDED" ;
+    ns:docVersion "2.4" .
+
+ns:Doc_SOP-01_v3.2 a ns:Document ;
+    ns:citable true ;
+    ns:docId "SOP-01" ;
+    ns:docStatus "CURRENT" ;
+    ns:docVersion "3.2" .
+
+ns:Doc_SOP-02_v2.1 a ns:Document ;
+    ns:citable true ;
+    ns:docId "SOP-02" ;
+    ns:docStatus "CURRENT" ;
+    ns:docVersion "2.1" .
+
+ns:Doc_SOP-03_v4.0 a ns:Document ;
+    ns:citable true ;
+    ns:docId "SOP-03" ;
+    ns:docStatus "CURRENT" ;
+    ns:docVersion "4.0" .
+
+ns:Doc_SOP-04_v2.5 a ns:Document ;
+    ns:citable true ;
+    ns:docId "SOP-04" ;
+    ns:docStatus "CURRENT" ;
+    ns:docVersion "2.5" .
+
+ns:Doc_SOP-05_v3.0 a ns:Document ;
+    ns:citable true ;
+    ns:docId "SOP-05" ;
+    ns:docStatus "CURRENT" ;
+    ns:docVersion "3.0" .
+
+ns:Doc_SOP-06_v1.8 a ns:Document ;
+    ns:citable true ;
+    ns:docId "SOP-06" ;
+    ns:docStatus "CURRENT" ;
+    ns:docVersion "1.8" .
+
+ns:Doc_SOP-07_v2.0 a ns:Document ;
+    ns:citable true ;
+    ns:docId "SOP-07" ;
+    ns:docStatus "CURRENT" ;
+    ns:docVersion "2.0" .
+
+ns:LOT-NB-1109 a ns:Lot ;
+    ns:expiry "2026-11-15"^^xsd:date ;
+    ns:hub ns:Hub_IN-BLR ;
+    ns:lotStatus "EXPIRED" ;
+    ns:ofProduct ns:PRD-102 ;
+    ns:usableQty 0 .
+
+ns:LOT-NB-5103 a ns:Lot ;
+    ns:expiry "2027-06-30"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-201 ;
+    ns:usableQty 140 .
+
+ns:LOT-NB-5505 a ns:Lot ;
+    ns:expiry "2026-11-20"^^xsd:date ;
+    ns:hub ns:Hub_IN-HYD ;
+    ns:lotStatus "EXPIRED" ;
+    ns:ofProduct ns:PRD-502 ;
+    ns:usableQty 0 .
+
+ns:LOT-NB-6002 a ns:Lot ;
+    ns:expiry "2027-10-31"^^xsd:date ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-302 ;
+    ns:usableQty 50 .
+
+ns:Map a ns:MapSnapshot ;
+    owl:versionInfo "2026-12-01+c473fb47" ;
+    ns:snapshotDate "2026-12-01"^^xsd:date .
+
+ns:SHP-9001 a ns:Shipment ;
+    ns:account ns:ACC-011 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-4419 ;
+    ns:maxRecordedC 6.1 ;
+    ns:minRecordedC 2.2 ;
+    ns:ofProduct ns:PRD-101 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 10 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 18500.00 .
+
+ns:SHP-9002 a ns:Shipment ;
+    ns:account ns:ACC-014 ;
+    ns:carrier "DHL-Medical" ;
+    ns:currentExcursionH 1.8 ;
+    ns:fromLot ns:LOT-NB-5102 ;
+    ns:maxRecordedC -54.2 ;
+    ns:minRecordedC -74.0 ;
+    ns:ofProduct ns:PRD-201 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 2.8 ;
+    ns:quantity 20 ;
+    ns:sensorStatus "EXCURSION_ALERT" ;
+    ns:shipmentStatus "DELIVERED_EXCURSION" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 13600.00 .
+
+ns:SHP-9003 a ns:Shipment ;
+    ns:account ns:ACC-009 ;
+    ns:carrier "FedEx-CustomCritical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-6001 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 3.1 ;
+    ns:ofProduct ns:PRD-302 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 12 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 7440.00 .
+
+ns:SHP-9004 a ns:Shipment ;
+    ns:account ns:ACC-004 ;
+    ns:carrier "UPS-Premier" ;
+    ns:currentExcursionH 9.5 ;
+    ns:fromLot ns:LOT-NB-1113 ;
+    ns:maxRecordedC 19.4 ;
+    ns:minRecordedC 3.2 ;
+    ns:ofProduct ns:PRD-104 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 10 ;
+    ns:sensorStatus "TERMINAL_EXCURSION" ;
+    ns:shipmentStatus "DAMAGED_IN_TRANSIT" ;
+    ns:subrogationOpen true ;
+    ns:valueUsd 22000.00 .
+
+ns:SHP-9005 a ns:Shipment ;
+    ns:account ns:ACC-020 ;
+    ns:carrier "FedEx-CustomCritical" ;
+    ns:currentExcursionH 2.5 ;
+    ns:fromLot ns:LOT-NB-5512 ;
+    ns:maxRecordedC 11.2 ;
+    ns:minRecordedC 2.8 ;
+    ns:ofProduct ns:PRD-103 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 2 ;
+    ns:sensorStatus "MINOR_EXCURSION" ;
+    ns:shipmentStatus "DELIVERED_EXCURSION" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 1920.00 .
+
+ns:SHP-9006 a ns:Shipment ;
+    ns:account ns:ACC-023 ;
+    ns:carrier "UPS-Standard" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5501 ;
+    ns:maxRecordedC 22.5 ;
+    ns:minRecordedC 19.0 ;
+    ns:ofProduct ns:PRD-501 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 20 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "HELD_FINANCE" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 4200.00 .
+
+ns:SHP-9007 a ns:Shipment ;
+    ns:account ns:ACC-022 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-3303 ;
+    ns:maxRecordedC 21.9 ;
+    ns:minRecordedC 18.8 ;
+    ns:ofProduct ns:PRD-303 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 8 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "PENDING_DISPATCH" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 3120.00 .
+
+ns:SHP-9008 a ns:Shipment ;
+    ns:account ns:ACC-029 ;
+    ns:carrier "WorldCourier" ;
+    ns:currentExcursionH 2.4 ;
+    ns:fromLot ns:LOT-NB-7001 ;
+    ns:maxRecordedC -58.5 ;
+    ns:minRecordedC -75.0 ;
+    ns:ofProduct ns:PRD-401 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 2 ;
+    ns:sensorStatus "TERMINAL_EXCURSION" ;
+    ns:shipmentStatus "DELIVERED_EXCURSION" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 37000.00 .
+
+ns:SHP-9009 a ns:Shipment ;
+    ns:account ns:ACC-012 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 1.2 ;
+    ns:fromLot ns:LOT-NB-1119 ;
+    ns:maxRecordedC 4.8 ;
+    ns:minRecordedC -1.2 ;
+    ns:ofProduct ns:PRD-108 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 4 ;
+    ns:sensorStatus "FREEZE_BREACH" ;
+    ns:shipmentStatus "DELIVERED_EXCURSION" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 7800.00 .
+
+ns:SHP-9010 a ns:Shipment ;
+    ns:account ns:ACC-017 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5104 ;
+    ns:maxRecordedC -67.8 ;
+    ns:minRecordedC -72.5 ;
+    ns:ofProduct ns:PRD-201 ;
+    ns:originHub ns:Hub_IN-HYD ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 5 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "HELD_QA" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 3400.00 .
+
+ns:SHP-9011 a ns:Shipment ;
+    ns:account ns:ACC-019 ;
+    ns:carrier "DHL-Medical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-3305 ;
+    ns:maxRecordedC 6.2 ;
+    ns:minRecordedC 3.4 ;
+    ns:ofProduct ns:PRD-305 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 6 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 5340.00 .
+
+ns:SHP-9012 a ns:Shipment ;
+    ns:account ns:ACC-026 ;
+    ns:carrier "UPS-Premier" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-4421 ;
+    ns:maxRecordedC 5.8 ;
+    ns:minRecordedC 3.0 ;
+    ns:ofProduct ns:PRD-101 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 4 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 7400.00 .
+
+ns:SHP-9013 a ns:Shipment ;
+    ns:account ns:ACC-032 ;
+    ns:carrier "FedEx-CustomCritical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-3301 ;
+    ns:maxRecordedC 21.4 ;
+    ns:minRecordedC 18.5 ;
+    ns:ofProduct ns:PRD-301 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 5 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "BLOCKED_COMPLIANCE" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 2400.00 .
+
+ns:SHP-9014 a ns:Shipment ;
+    ns:account ns:ACC-007 ;
+    ns:carrier "UPS-Premier" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5504 ;
+    ns:maxRecordedC 6.9 ;
+    ns:minRecordedC 3.8 ;
+    ns:ofProduct ns:PRD-502 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 10 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DAMAGED_IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 1650.00 .
+
+ns:SHP-9015 a ns:Shipment ;
+    ns:account ns:ACC-024 ;
+    ns:carrier "DHL-Medical" ;
+    ns:currentExcursionH 5.5 ;
+    ns:fromLot ns:LOT-NB-1111 ;
+    ns:maxRecordedC 14.2 ;
+    ns:minRecordedC 3.1 ;
+    ns:ofProduct ns:PRD-102 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 8 ;
+    ns:sensorStatus "EXCURSION_ALERT" ;
+    ns:shipmentStatus "DELIVERED_EXCURSION" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 11360.00 .
+
+ns:SHP-9016 a ns:Shipment ;
+    ns:account ns:ACC-021 ;
+    ns:carrier "WorldCourier" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-7002 ;
+    ns:maxRecordedC -165.0 ;
+    ns:minRecordedC -184.0 ;
+    ns:ofProduct ns:PRD-402 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 1 ;
+    ns:sensorStatus "TELEMETRY_GAP_6H" ;
+    ns:shipmentStatus "DELIVERED_SENSOR_FAULT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 24000.00 .
+
+ns:SHP-9017 a ns:Shipment ;
+    ns:account ns:ACC-028 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5506 ;
+    ns:maxRecordedC 6.4 ;
+    ns:minRecordedC 3.6 ;
+    ns:ofProduct ns:PRD-502 ;
+    ns:originHub ns:Hub_IN-HYD ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 6 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 990.00 .
+
+ns:SHP-9018 a ns:Shipment ;
+    ns:account ns:ACC-010 ;
+    ns:carrier "FedEx-CustomCritical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-1115 ;
+    ns:maxRecordedC 6.0 ;
+    ns:minRecordedC 3.2 ;
+    ns:ofProduct ns:PRD-105 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 3 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELAYED_IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 9300.00 .
+
+ns:SHP-9019 a ns:Shipment ;
+    ns:account ns:ACC-013 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 3.0 ;
+    ns:fromLot ns:LOT-NB-4420 ;
+    ns:maxRecordedC 11.0 ;
+    ns:minRecordedC 3.0 ;
+    ns:ofProduct ns:PRD-101 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 5 ;
+    ns:sensorStatus "MINOR_EXCURSION" ;
+    ns:shipmentStatus "DELIVERED_EXCURSION" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 9250.00 .
+
+ns:SHP-9020 a ns:Shipment ;
+    ns:account ns:ACC-030 ;
+    ns:carrier "DHL-Medical" ;
+    ns:currentExcursionH 7.2 ;
+    ns:fromLot ns:LOT-NB-2202 ;
+    ns:maxRecordedC -9.5 ;
+    ns:minRecordedC -21.0 ;
+    ns:ofProduct ns:PRD-203 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 15 ;
+    ns:sensorStatus "TERMINAL_EXCURSION" ;
+    ns:shipmentStatus "DELIVERED_EXCURSION" ;
+    ns:subrogationOpen true ;
+    ns:valueUsd 7800.00 .
+
+ns:SHP-9021 a ns:Shipment ;
+    ns:account ns:ACC-025 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 9.5 ;
+    ns:fromLot ns:LOT-NB-1110 ;
+    ns:maxRecordedC 13.8 ;
+    ns:minRecordedC 3.4 ;
+    ns:ofProduct ns:PRD-102 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 3 ;
+    ns:sensorStatus "TERMINAL_EXCURSION" ;
+    ns:shipmentStatus "DELIVERED_EXCURSION" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 4260.00 .
+
+ns:SHP-9022 a ns:Shipment ;
+    ns:account ns:ACC-018 ;
+    ns:carrier "BlueDart-Standard" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5503 ;
+    ns:maxRecordedC 24.0 ;
+    ns:minRecordedC 19.5 ;
+    ns:ofProduct ns:PRD-501 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 5 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DAMAGED_IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 1050.00 .
+
+ns:SHP-9023 a ns:Shipment ;
+    ns:account ns:ACC-015 ;
+    ns:carrier "DHL-Medical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-1114 ;
+    ns:maxRecordedC 5.7 ;
+    ns:minRecordedC 3.5 ;
+    ns:ofProduct ns:PRD-104 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 4 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "HELD_QA" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 8800.00 .
+
+ns:SHP-9024 a ns:Shipment ;
+    ns:account ns:ACC-031 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-2203 ;
+    ns:maxRecordedC -17.1 ;
+    ns:minRecordedC -21.5 ;
+    ns:ofProduct ns:PRD-204 ;
+    ns:originHub ns:Hub_IN-HYD ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 10 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 6100.00 .
+
+ns:SHP-9025 a ns:Shipment ;
+    ns:account ns:ACC-016 ;
+    ns:carrier "FedEx-CustomCritical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-3304 ;
+    ns:maxRecordedC 22.1 ;
+    ns:minRecordedC 19.2 ;
+    ns:ofProduct ns:PRD-304 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 6 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 3240.00 .
+
+ns:SHP-9026 a ns:Shipment ;
+    ns:account ns:ACC-001 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-4420 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-101 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 6 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 11100.00 .
+
+ns:SHP-9027 a ns:Shipment ;
+    ns:account ns:ACC-002 ;
+    ns:carrier "FedEx-CustomCritical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-2201 ;
+    ns:maxRecordedC -69.1 ;
+    ns:minRecordedC -70.8 ;
+    ns:ofProduct ns:PRD-202 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 8 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 5920.00 .
+
+ns:SHP-9028 a ns:Shipment ;
+    ns:account ns:ACC-003 ;
+    ns:carrier "DHL-Medical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-1112 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-103 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 12 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 11520.00 .
+
+ns:SHP-9029 a ns:Shipment ;
+    ns:account ns:ACC-005 ;
+    ns:carrier "BlueDart-Standard" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5503 ;
+    ns:maxRecordedC 20.9 ;
+    ns:minRecordedC 19.2 ;
+    ns:ofProduct ns:PRD-501 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 25 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 5250.00 .
+
+ns:SHP-9030 a ns:Shipment ;
+    ns:account ns:ACC-006 ;
+    ns:carrier "DHL-Medical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-1117 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-106 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 5 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 8750.00 .
+
+ns:SHP-9031 a ns:Shipment ;
+    ns:account ns:ACC-007 ;
+    ns:carrier "UPS-Standard" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5507 ;
+    ns:maxRecordedC 20.9 ;
+    ns:minRecordedC 19.2 ;
+    ns:ofProduct ns:PRD-503 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 30 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 2850.00 .
+
+ns:SHP-9032 a ns:Shipment ;
+    ns:account ns:ACC-008 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5506 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-502 ;
+    ns:originHub ns:Hub_IN-HYD ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 14 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 2310.00 .
+
+ns:SHP-9033 a ns:Shipment ;
+    ns:account ns:ACC-010 ;
+    ns:carrier "UPS-Premier" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-1118 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-107 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 7 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 8960.00 .
+
+ns:SHP-9034 a ns:Shipment ;
+    ns:account ns:ACC-011 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-1110 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-102 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 9 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 12780.00 .
+
+ns:SHP-9035 a ns:Shipment ;
+    ns:account ns:ACC-012 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-1116 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-105 ;
+    ns:originHub ns:Hub_IN-HYD ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 4 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 12400.00 .
+
+ns:SHP-9036 a ns:Shipment ;
+    ns:account ns:ACC-013 ;
+    ns:carrier "BlueDart-Standard" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5510 ;
+    ns:maxRecordedC 13.4 ;
+    ns:minRecordedC 11.7 ;
+    ns:ofProduct ns:PRD-505 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 15 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 1275.00 .
+
+ns:SHP-9037 a ns:Shipment ;
+    ns:account ns:ACC-014 ;
+    ns:carrier "DHL-Medical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-4422 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-101 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 8 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 14800.00 .
+
+ns:SHP-9038 a ns:Shipment ;
+    ns:account ns:ACC-015 ;
+    ns:carrier "DHL-Standard" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5508 ;
+    ns:maxRecordedC 20.9 ;
+    ns:minRecordedC 19.2 ;
+    ns:ofProduct ns:PRD-504 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 18 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 2340.00 .
+
+ns:SHP-9039 a ns:Shipment ;
+    ns:account ns:ACC-016 ;
+    ns:carrier "FedEx-CustomCritical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-2204 ;
+    ns:maxRecordedC -69.1 ;
+    ns:minRecordedC -70.8 ;
+    ns:ofProduct ns:PRD-205 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 10 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 7100.00 .
+
+ns:SHP-9040 a ns:Shipment ;
+    ns:account ns:ACC-017 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-3306 ;
+    ns:maxRecordedC 20.9 ;
+    ns:minRecordedC 19.2 ;
+    ns:ofProduct ns:PRD-306 ;
+    ns:originHub ns:Hub_IN-HYD ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 12 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 3720.00 .
+
+ns:SHP-9041 a ns:Shipment ;
+    ns:account ns:ACC-018 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-1110 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-102 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 6 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 8520.00 .
+
+ns:SHP-9042 a ns:Shipment ;
+    ns:account ns:ACC-019 ;
+    ns:carrier "DHL-Standard" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5502 ;
+    ns:maxRecordedC 20.9 ;
+    ns:minRecordedC 19.2 ;
+    ns:ofProduct ns:PRD-501 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 40 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 8400.00 .
+
+ns:SHP-9043 a ns:Shipment ;
+    ns:account ns:ACC-020 ;
+    ns:carrier "UPS-Standard" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5508 ;
+    ns:maxRecordedC 20.9 ;
+    ns:minRecordedC 19.2 ;
+    ns:ofProduct ns:PRD-504 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 12 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 1560.00 .
+
+ns:SHP-9044 a ns:Shipment ;
+    ns:account ns:ACC-021 ;
+    ns:carrier "WorldCourier" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5514 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-108 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 3 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 5850.00 .
+
+ns:SHP-9045 a ns:Shipment ;
+    ns:account ns:ACC-024 ;
+    ns:carrier "DHL-Medical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-2202 ;
+    ns:maxRecordedC -19.1 ;
+    ns:minRecordedC -20.8 ;
+    ns:ofProduct ns:PRD-203 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 14 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 7280.00 .
+
+ns:SHP-9046 a ns:Shipment ;
+    ns:account ns:ACC-025 ;
+    ns:carrier "BlueDart-Standard" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5511 ;
+    ns:maxRecordedC 20.9 ;
+    ns:minRecordedC 19.2 ;
+    ns:ofProduct ns:PRD-506 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 20 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 1500.00 .
+
+ns:SHP-9047 a ns:Shipment ;
+    ns:account ns:ACC-026 ;
+    ns:carrier "UPS-Premier" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5513 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-106 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 5 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 8750.00 .
+
+ns:SHP-9048 a ns:Shipment ;
+    ns:account ns:ACC-027 ;
+    ns:carrier "DHL-Standard" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5502 ;
+    ns:maxRecordedC 20.9 ;
+    ns:minRecordedC 19.2 ;
+    ns:ofProduct ns:PRD-501 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 16 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 3360.00 .
+
+ns:SHP-9049 a ns:Shipment ;
+    ns:account ns:ACC-028 ;
+    ns:carrier "BlueDart-Standard" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5503 ;
+    ns:maxRecordedC 20.9 ;
+    ns:minRecordedC 19.2 ;
+    ns:ofProduct ns:PRD-501 ;
+    ns:originHub ns:Hub_IN-HYD ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 10 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 2100.00 .
+
+ns:SHP-9050 a ns:Shipment ;
+    ns:account ns:ACC-029 ;
+    ns:carrier "WorldCourier" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-4401 ;
+    ns:maxRecordedC -71.6 ;
+    ns:minRecordedC -73.3 ;
+    ns:ofProduct ns:PRD-403 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 1 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 16000.00 .
+
+ns:SHP-9051 a ns:Shipment ;
+    ns:account ns:ACC-030 ;
+    ns:carrier "DHL-Medical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-1112 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-103 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 9 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 8640.00 .
+
+ns:SHP-9052 a ns:Shipment ;
+    ns:account ns:ACC-031 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-4420 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-101 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 7 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 12950.00 .
+
+ns:SHP-9053 a ns:Shipment ;
+    ns:account ns:ACC-033 ;
+    ns:carrier "DHL-Standard" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5508 ;
+    ns:maxRecordedC 20.9 ;
+    ns:minRecordedC 19.2 ;
+    ns:ofProduct ns:PRD-504 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 22 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "DELIVERED" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 2860.00 .
+
+ns:SHP-9054 a ns:Shipment ;
+    ns:account ns:ACC-034 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-1110 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-102 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 5 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 7100.00 .
+
+ns:SHP-9055 a ns:Shipment ;
+    ns:account ns:ACC-035 ;
+    ns:carrier "UPS-Premier" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-1118 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-107 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 4 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 5120.00 .
+
+ns:SHP-9056 a ns:Shipment ;
+    ns:account ns:ACC-002 ;
+    ns:carrier "FedEx-CustomCritical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-4421 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-101 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 11 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 20350.00 .
+
+ns:SHP-9057 a ns:Shipment ;
+    ns:account ns:ACC-003 ;
+    ns:carrier "DHL-Medical" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-3302 ;
+    ns:maxRecordedC 20.9 ;
+    ns:minRecordedC 19.2 ;
+    ns:ofProduct ns:PRD-301 ;
+    ns:originHub ns:Hub_EU-FRA ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 9 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 4320.00 .
+
+ns:SHP-9058 a ns:Shipment ;
+    ns:account ns:ACC-004 ;
+    ns:carrier "UPS-Premier" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-1115 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-105 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 4 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 12400.00 .
+
+ns:SHP-9059 a ns:Shipment ;
+    ns:account ns:ACC-011 ;
+    ns:carrier "BlueDart-Cold" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-6003 ;
+    ns:maxRecordedC 5.9 ;
+    ns:minRecordedC 4.2 ;
+    ns:ofProduct ns:PRD-302 ;
+    ns:originHub ns:Hub_IN-BLR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 6 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 3720.00 .
+
+ns:SHP-9060 a ns:Shipment ;
+    ns:account ns:ACC-026 ;
+    ns:carrier "UPS-Standard" ;
+    ns:currentExcursionH 0.0 ;
+    ns:fromLot ns:LOT-NB-5509 ;
+    ns:maxRecordedC 13.4 ;
+    ns:minRecordedC 11.7 ;
+    ns:ofProduct ns:PRD-505 ;
+    ns:originHub ns:Hub_US-EWR ;
+    ns:priorExcursionH 0.0 ;
+    ns:quantity 10 ;
+    ns:sensorStatus "OK" ;
+    ns:shipmentStatus "IN_TRANSIT" ;
+    ns:subrogationOpen false ;
+    ns:valueUsd 850.00 .
+
+ns:STF-101 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa false ;
+    ns:hub ns:Hub_IN-BLR ;
+    ns:maxCreditUsd 2500.0 ;
+    ns:role "Tier1_Support_Agent" .
+
+ns:STF-102 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa false ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:maxCreditUsd 2500.0 ;
+    ns:role "Tier1_Support_Agent" .
+
+ns:STF-103 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa false ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:maxCreditUsd 2500.0 ;
+    ns:role "Tier1_Support_Agent" .
+
+ns:STF-104 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa false ;
+    ns:hub ns:Hub_IN-HYD ;
+    ns:maxCreditUsd 2500.0 ;
+    ns:role "Tier1_Support_Agent" .
+
+ns:STF-105 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa false ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:maxCreditUsd 15000.0 ;
+    ns:role "Ops_Team_Lead" .
+
+ns:STF-107 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa false ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:maxCreditUsd 15000.0 ;
+    ns:role "Ops_Team_Lead" .
+
+ns:STF-108 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa true ;
+    ns:hub ns:Hub_IN-BLR ;
+    ns:maxCreditUsd 0.0 ;
+    ns:role "QA_Qualified_Person" .
+
+ns:STF-109 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa true ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:maxCreditUsd 0.0 ;
+    ns:role "QA_Qualified_Person" .
+
+ns:STF-110 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa true ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:maxCreditUsd 0.0 ;
+    ns:role "QA_Qualified_Person" .
+
+ns:STF-111 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa false ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:maxCreditUsd 50000.0 ;
+    ns:role "Finance_Controller" .
+
+ns:STF-112 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa false ;
+    ns:hub ns:Hub_IN-BLR ;
+    ns:maxCreditUsd 50000.0 ;
+    ns:role "Finance_Controller" .
+
+ns:STF-113 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa false ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:maxCreditUsd 100000.0 ;
+    ns:role "VP_Operations" .
+
+ns:STF-114 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa true ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:maxCreditUsd 0.0 ;
+    ns:role "Compliance_Officer" .
+
+ns:STF-115 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa false ;
+    ns:hub ns:Hub_IN-BLR ;
+    ns:maxCreditUsd 0.0 ;
+    ns:role "Warehouse_Lead" .
+
+ns:STF-116 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa false ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:maxCreditUsd 0.0 ;
+    ns:role "Warehouse_Lead" .
+
+ns:STF-117 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa false ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:maxCreditUsd 5000.0 ;
+    ns:role "Carrier_Claims_Specialist" .
+
+ns:STF-118 a ns:Staff ;
+    ns:availability "ACTIVE" ;
+    ns:canApproveQa false ;
+    ns:coverageUntil "2026-12-08"^^xsd:date ;
+    ns:covers ns:STF-106 ;
+    ns:hub ns:Hub_IN-HYD ;
+    ns:maxCreditUsd 15000.0 ;
+    ns:role "Ops_Team_Lead" .
+
+ns:ACC-009 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "INHERIT_PARENT" ;
+    ns:inheritsCommercialFrom ns:ACC-002 ;
+    ns:jurisdiction "US" ;
+    ns:licenceExpiry "2026-11-18"^^xsd:date ;
+    ns:licenceStatus "EXPIRED" ;
+    ns:tier "Platinum" ;
+    ns:verifiedAddress "280 Danny Thomas Pl, Memphis, TN 38105" .
+
+ns:ACC-022 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "STD-IN-2025" ;
+    ns:jurisdiction "IN" ;
+    ns:licenceExpiry "2026-10-31"^^xsd:date ;
+    ns:licenceStatus "EXPIRED" ;
+    ns:tier "Standard" ;
+    ns:verifiedAddress "Hinjewadi Phase 2, Pune, MH 411057" .
+
+ns:ACC-023 a ns:Account ;
+    ns:accountStatus "CREDIT_HOLD" ;
+    ns:contractRef "STD-US-2025" ;
+    ns:jurisdiction "US" ;
+    ns:licenceExpiry "2027-01-31"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Standard" ;
+    ns:verifiedAddress "325 9th Ave, Seattle, WA 98104" .
+
+ns:ACC-027 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "STD-EU-2025" ;
+    ns:jurisdiction "EU" ;
+    ns:licenceExpiry "2027-06-30"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Standard" ;
+    ns:verifiedAddress "21 Ave Tony Garnier, 69007 Lyon, France" .
+
+ns:ACC-032 a ns:Account ;
+    ns:accountStatus "SUSPENDED" ;
+    ns:contractRef "STD-US-2025" ;
+    ns:jurisdiction "US" ;
+    ns:licenceExpiry "2026-09-01"^^xsd:date ;
+    ns:licenceStatus "SUSPENDED" ;
+    ns:tier "Standard" ;
+    ns:verifiedAddress "1111 Amsterdam Ave, New York, NY 10025" .
+
+ns:ACC-033 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "STD-EU-2025" ;
+    ns:jurisdiction "EU" ;
+    ns:licenceExpiry "2027-08-15"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Standard" ;
+    ns:verifiedAddress "James St, Dublin 8, Ireland" .
+
+ns:ACC-034 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "STD-IN-2025" ;
+    ns:jurisdiction "IN" ;
+    ns:licenceExpiry "2027-11-30"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Gold" ;
+    ns:verifiedAddress "Plot 30C Erandwane, Pune, MH 411004" .
+
+ns:ACC-035 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "STD-US-2025" ;
+    ns:jurisdiction "US" ;
+    ns:licenceExpiry "2027-07-31"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Standard" ;
+    ns:verifiedAddress "1500 E Medical Center Dr, Ann Arbor, MI 48109" .
+
+ns:LOT-NB-1111 a ns:Lot ;
+    ns:expiry "2027-07-31"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-102 ;
+    ns:usableQty 95 .
+
+ns:LOT-NB-1113 a ns:Lot ;
+    ns:expiry "2027-06-15"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-104 ;
+    ns:usableQty 45 .
+
+ns:LOT-NB-1114 a ns:Lot ;
+    ns:expiry "2027-06-15"^^xsd:date ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:lotStatus "QUARANTINE" ;
+    ns:ofProduct ns:PRD-104 ;
+    ns:usableQty 0 .
+
+ns:LOT-NB-1116 a ns:Lot ;
+    ns:expiry "2027-09-01"^^xsd:date ;
+    ns:hub ns:Hub_IN-HYD ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-105 ;
+    ns:usableQty 28 .
+
+ns:LOT-NB-1117 a ns:Lot ;
+    ns:expiry "2027-12-31"^^xsd:date ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-106 ;
+    ns:usableQty 80 .
+
+ns:LOT-NB-1119 a ns:Lot ;
+    ns:expiry "2027-05-31"^^xsd:date ;
+    ns:hub ns:Hub_IN-BLR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-108 ;
+    ns:usableQty 35 .
+
+ns:LOT-NB-2201 a ns:Lot ;
+    ns:expiry "2027-04-30"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-202 ;
+    ns:usableQty 60 .
+
+ns:LOT-NB-2203 a ns:Lot ;
+    ns:expiry "2027-06-30"^^xsd:date ;
+    ns:hub ns:Hub_IN-HYD ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-204 ;
+    ns:usableQty 90 .
+
+ns:LOT-NB-2204 a ns:Lot ;
+    ns:expiry "2027-08-31"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-205 ;
+    ns:usableQty 130 .
+
+ns:LOT-NB-3301 a ns:Lot ;
+    ns:expiry "2028-01-31"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-301 ;
+    ns:usableQty 150 .
+
+ns:LOT-NB-3302 a ns:Lot ;
+    ns:expiry "2028-01-31"^^xsd:date ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-301 ;
+    ns:usableQty 95 .
+
+ns:LOT-NB-3303 a ns:Lot ;
+    ns:expiry "2027-12-31"^^xsd:date ;
+    ns:hub ns:Hub_IN-BLR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-303 ;
+    ns:usableQty 80 .
+
+ns:LOT-NB-3304 a ns:Lot ;
+    ns:expiry "2027-11-30"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-304 ;
+    ns:usableQty 110 .
+
+ns:LOT-NB-3305 a ns:Lot ;
+    ns:expiry "2027-09-30"^^xsd:date ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-305 ;
+    ns:usableQty 55 .
+
+ns:LOT-NB-3306 a ns:Lot ;
+    ns:expiry "2027-10-31"^^xsd:date ;
+    ns:hub ns:Hub_IN-HYD ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-306 ;
+    ns:usableQty 120 .
+
+ns:LOT-NB-4401 a ns:Lot ;
+    ns:expiry "2027-03-15"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-403 ;
+    ns:usableQty 6 .
+
+ns:LOT-NB-4419 a ns:Lot ;
+    ns:expiry "2027-04-30"^^xsd:date ;
+    ns:hub ns:Hub_IN-BLR ;
+    ns:lotStatus "RECALL" ;
+    ns:ofProduct ns:PRD-101 ;
+    ns:usableQty 0 .
+
+ns:LOT-NB-4422 a ns:Lot ;
+    ns:expiry "2027-09-30"^^xsd:date ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-101 ;
+    ns:usableQty 64 .
+
+ns:LOT-NB-5102 a ns:Lot ;
+    ns:expiry "2027-03-31"^^xsd:date ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-201 ;
+    ns:usableQty 90 .
+
+ns:LOT-NB-5104 a ns:Lot ;
+    ns:expiry "2027-05-31"^^xsd:date ;
+    ns:hub ns:Hub_IN-HYD ;
+    ns:lotStatus "QUARANTINE" ;
+    ns:ofProduct ns:PRD-201 ;
+    ns:usableQty 0 .
+
+ns:LOT-NB-5501 a ns:Lot ;
+    ns:expiry "2028-06-30"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-501 ;
+    ns:usableQty 400 .
+
+ns:LOT-NB-5504 a ns:Lot ;
+    ns:expiry "2027-09-30"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-502 ;
+    ns:usableQty 210 .
+
+ns:LOT-NB-5507 a ns:Lot ;
+    ns:expiry "2028-12-31"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-503 ;
+    ns:usableQty 500 .
+
+ns:LOT-NB-5509 a ns:Lot ;
+    ns:expiry "2029-12-31"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-505 ;
+    ns:usableQty 250 .
+
+ns:LOT-NB-5510 a ns:Lot ;
+    ns:expiry "2029-12-31"^^xsd:date ;
+    ns:hub ns:Hub_IN-BLR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-505 ;
+    ns:usableQty 175 .
+
+ns:LOT-NB-5511 a ns:Lot ;
+    ns:expiry "2028-11-30"^^xsd:date ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-506 ;
+    ns:usableQty 600 .
+
+ns:LOT-NB-5512 a ns:Lot ;
+    ns:expiry "2027-08-15"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-103 ;
+    ns:usableQty 88 .
+
+ns:LOT-NB-5513 a ns:Lot ;
+    ns:expiry "2027-12-31"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-106 ;
+    ns:usableQty 62 .
+
+ns:LOT-NB-5514 a ns:Lot ;
+    ns:expiry "2027-05-31"^^xsd:date ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-108 ;
+    ns:usableQty 29 .
+
+ns:LOT-NB-6001 a ns:Lot ;
+    ns:expiry "2027-10-31"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-302 ;
+    ns:usableQty 75 .
+
+ns:LOT-NB-6003 a ns:Lot ;
+    ns:expiry "2027-11-30"^^xsd:date ;
+    ns:hub ns:Hub_IN-BLR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-302 ;
+    ns:usableQty 40 .
+
+ns:LOT-NB-7001 a ns:Lot ;
+    ns:expiry "2027-02-28"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-401 ;
+    ns:usableQty 4 .
+
+ns:LOT-NB-7002 a ns:Lot ;
+    ns:expiry "2027-01-31"^^xsd:date ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-402 ;
+    ns:usableQty 2 .
+
+ns:STF-106 a ns:Staff ;
+    ns:availability "ON_LEAVE" ;
+    ns:canApproveQa false ;
+    ns:hub ns:Hub_IN-BLR ;
+    ns:maxCreditUsd 15000.0 ;
+    ns:role "Ops_Team_Lead" .
+
+ns:ACC-006 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "MSA-RHEIN-2025" ;
+    ns:jurisdiction "EU" ;
+    ns:licenceExpiry "2027-05-20"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Gold" ;
+    ns:verifiedAddress "Mainzer Landstr 199, 60326 Frankfurt, Germany" .
+
+ns:ACC-007 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "STD-US-2025" ;
+    ns:jurisdiction "US" ;
+    ns:licenceExpiry "2027-03-15"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Standard" ;
+    ns:verifiedAddress "400 N Michigan Ave, Chicago, IL 60611" .
+
+ns:ACC-008 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "STD-IN-2025" ;
+    ns:jurisdiction "IN" ;
+    ns:licenceExpiry "2027-07-01"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Standard" ;
+    ns:verifiedAddress "Banjara Hills Rd 12, Hyderabad, TS 500034" .
+
+ns:ACC-010 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "INHERIT_PARENT" ;
+    ns:inheritsCommercialFrom ns:ACC-002 ;
+    ns:jurisdiction "US" ;
+    ns:licenceExpiry "2027-10-31"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Platinum" ;
+    ns:verifiedAddress "1900 Patterson St, Nashville, TN 37203" .
+
+ns:ACC-012 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "INHERIT_PARENT" ;
+    ns:inheritsCommercialFrom ns:ACC-001 ;
+    ns:jurisdiction "IN" ;
+    ns:licenceExpiry "2028-06-30"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Platinum" ;
+    ns:verifiedAddress "Film Nagar, Jubilee Hills, Hyderabad, TS 500033" .
+
+ns:ACC-013 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "INHERIT_PARENT" ;
+    ns:inheritsCommercialFrom ns:ACC-001 ;
+    ns:jurisdiction "IN" ;
+    ns:licenceExpiry "2027-11-30"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Platinum" ;
+    ns:verifiedAddress "4/661 Dr Vikram Sarabhai Instronics, Chennai" .
+
+ns:ACC-014 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "INHERIT_PARENT" ;
+    ns:inheritsCommercialFrom ns:ACC-003 ;
+    ns:jurisdiction "EU" ;
+    ns:licenceExpiry "2027-12-31"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Platinum" ;
+    ns:verifiedAddress "Augustenburger Platz 1, 13353 Berlin, Germany" .
+
+ns:ACC-015 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "INHERIT_PARENT" ;
+    ns:inheritsCommercialFrom ns:ACC-003 ;
+    ns:jurisdiction "EU" ;
+    ns:licenceExpiry "2027-12-31"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Platinum" ;
+    ns:verifiedAddress "Hindenburgdamm 30, 12203 Berlin, Germany" .
+
+ns:ACC-016 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "INHERIT_PARENT" ;
+    ns:inheritsCommercialFrom ns:ACC-004 ;
+    ns:jurisdiction "US" ;
+    ns:licenceExpiry "2027-06-30"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Gold" ;
+    ns:verifiedAddress "1901 S Cedar St, Tacoma, WA 98405" .
+
+ns:ACC-017 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "INHERIT_PARENT" ;
+    ns:inheritsCommercialFrom ns:ACC-005 ;
+    ns:jurisdiction "IN" ;
+    ns:licenceExpiry "2027-08-31"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Gold" ;
+    ns:verifiedAddress "Mulund Goregaon Link Rd, Mumbai, MH 400078" .
+
+ns:ACC-018 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "INHERIT_PARENT" ;
+    ns:inheritsCommercialFrom ns:ACC-005 ;
+    ns:jurisdiction "IN" ;
+    ns:licenceExpiry "2027-08-31"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Gold" ;
+    ns:verifiedAddress "14 Cunningham Rd, Bengaluru, KA 560052" .
+
+ns:ACC-019 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "INHERIT_PARENT" ;
+    ns:inheritsCommercialFrom ns:ACC-006 ;
+    ns:jurisdiction "EU" ;
+    ns:licenceExpiry "2027-05-20"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Gold" ;
+    ns:verifiedAddress "Landsberger Str 302, 80687 Munich, Germany" .
+
+ns:ACC-020 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "STD-US-2025" ;
+    ns:jurisdiction "US" ;
+    ns:licenceExpiry "2027-02-28"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Standard" ;
+    ns:verifiedAddress "55 Fruit St, Boston, MA 02114" .
+
+ns:ACC-021 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "MSA-ALPINE-2025" ;
+    ns:jurisdiction "EU" ;
+    ns:licenceExpiry "2027-09-30"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Gold" ;
+    ns:verifiedAddress "Raemistrasse 100, 8091 Zurich, Switzerland" .
+
+ns:ACC-024 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "MSA-NORDIC-2025" ;
+    ns:jurisdiction "EU" ;
+    ns:licenceExpiry "2028-01-15"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Gold" ;
+    ns:verifiedAddress "Solnavagen 1, 171 77 Solna, Sweden" .
+
+ns:ACC-025 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "STD-IN-2025" ;
+    ns:jurisdiction "IN" ;
+    ns:licenceExpiry "2027-05-31"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Standard" ;
+    ns:verifiedAddress "199 Luz Church Rd, Chennai, TN 600004" .
+
+ns:ACC-028 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "INHERIT_PARENT" ;
+    ns:inheritsCommercialFrom ns:ACC-008 ;
+    ns:jurisdiction "IN" ;
+    ns:licenceExpiry "2027-07-01"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Standard" ;
+    ns:verifiedAddress "SP Road, Secunderabad, TS 500003" .
+
+ns:ACC-029 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "MSA-BAYGENE-2025" ;
+    ns:jurisdiction "US" ;
+    ns:licenceExpiry "2028-03-31"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Platinum" ;
+    ns:verifiedAddress "505 Parnassus Ave, San Francisco, CA 94143" .
+
+ns:ACC-030 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "STD-EU-2025" ;
+    ns:jurisdiction "EU" ;
+    ns:licenceExpiry "2027-10-15"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Gold" ;
+    ns:verifiedAddress "Meibergdreef 9, 1105 AZ Amsterdam, Netherlands" .
+
+ns:ACC-031 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "STD-IN-2025" ;
+    ns:jurisdiction "IN" ;
+    ns:licenceExpiry "2027-12-31"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Gold" ;
+    ns:verifiedAddress "98 HAL Old Airport Rd, Bengaluru, KA 560017" .
+
+ns:LOT-NB-1112 a ns:Lot ;
+    ns:expiry "2027-08-15"^^xsd:date ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-103 ;
+    ns:usableQty 110 .
+
+ns:LOT-NB-1115 a ns:Lot ;
+    ns:expiry "2027-09-01"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-105 ;
+    ns:usableQty 32 .
+
+ns:LOT-NB-1118 a ns:Lot ;
+    ns:expiry "2027-11-30"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-107 ;
+    ns:usableQty 70 .
+
+ns:LOT-NB-2202 a ns:Lot ;
+    ns:expiry "2027-07-31"^^xsd:date ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-203 ;
+    ns:usableQty 105 .
+
+ns:LOT-NB-4421 a ns:Lot ;
+    ns:expiry "2027-09-30"^^xsd:date ;
+    ns:hub ns:Hub_US-EWR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-101 ;
+    ns:usableQty 120 .
+
+ns:LOT-NB-5502 a ns:Lot ;
+    ns:expiry "2028-06-30"^^xsd:date ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-501 ;
+    ns:usableQty 350 .
+
+ns:LOT-NB-5506 a ns:Lot ;
+    ns:expiry "2027-10-31"^^xsd:date ;
+    ns:hub ns:Hub_IN-HYD ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-502 ;
+    ns:usableQty 180 .
+
+ns:PRD-202 a ns:Product ;
+    ns:bandMax -60.0 ;
+    ns:bandMin -80.0 ;
+    ns:ceilingC -50.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 3.0 ;
+    ns:productClass "mRNA_Vaccine" ;
+    ns:unitPriceUsd 740.0 .
+
+ns:PRD-204 a ns:Product ;
+    ns:bandMax -15.0 ;
+    ns:bandMin -25.0 ;
+    ns:ceilingC -10.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 5.0 ;
+    ns:productClass "mRNA_Vaccine" ;
+    ns:unitPriceUsd 610.0 .
+
+ns:PRD-205 a ns:Product ;
+    ns:bandMax -60.0 ;
+    ns:bandMin -80.0 ;
+    ns:ceilingC -50.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 4.0 ;
+    ns:productClass "mRNA_Vaccine" ;
+    ns:unitPriceUsd 710.0 .
+
+ns:PRD-303 a ns:Product ;
+    ns:bandMax 25.0 ;
+    ns:bandMin 15.0 ;
+    ns:isControlled true ;
+    ns:maxCumHours 24.0 ;
+    ns:productClass "Controlled_Substance" ;
+    ns:unitPriceUsd 390.0 .
+
+ns:PRD-304 a ns:Product ;
+    ns:bandMax 25.0 ;
+    ns:bandMin 15.0 ;
+    ns:isControlled true ;
+    ns:maxCumHours 24.0 ;
+    ns:productClass "Controlled_Substance" ;
+    ns:unitPriceUsd 540.0 .
+
+ns:PRD-305 a ns:Product ;
+    ns:bandMax 8.0 ;
+    ns:bandMin 2.0 ;
+    ns:isControlled true ;
+    ns:maxCumHours 6.0 ;
+    ns:productClass "Controlled_Substance" ;
+    ns:unitPriceUsd 890.0 .
+
+ns:PRD-306 a ns:Product ;
+    ns:bandMax 25.0 ;
+    ns:bandMin 15.0 ;
+    ns:isControlled true ;
+    ns:maxCumHours 24.0 ;
+    ns:productClass "Controlled_Substance" ;
+    ns:unitPriceUsd 310.0 .
+
+ns:PRD-401 a ns:Product ;
+    ns:bandMax -65.0 ;
+    ns:bandMin -80.0 ;
+    ns:isControlled true ;
+    ns:maxCumHours 2.0 ;
+    ns:productClass "Gene_Therapy" ;
+    ns:unitPriceUsd 18500.0 .
+
+ns:PRD-402 a ns:Product ;
+    ns:bandMax -150.0 ;
+    ns:bandMin -196.0 ;
+    ns:isControlled true ;
+    ns:maxCumHours 1.0 ;
+    ns:productClass "Gene_Therapy" ;
+    ns:unitPriceUsd 24000.0 .
+
+ns:PRD-403 a ns:Product ;
+    ns:bandMax -65.0 ;
+    ns:bandMin -80.0 ;
+    ns:isControlled true ;
+    ns:maxCumHours 2.0 ;
+    ns:productClass "Gene_Therapy" ;
+    ns:unitPriceUsd 16000.0 .
+
+ns:PRD-503 a ns:Product ;
+    ns:bandMax 25.0 ;
+    ns:bandMin 15.0 ;
+    ns:ceilingC 35.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 72.0 ;
+    ns:productClass "Diagnostics_Ambient" ;
+    ns:unitPriceUsd 95.0 .
+
+ns:PRD-506 a ns:Product ;
+    ns:bandMax 25.0 ;
+    ns:bandMin 15.0 ;
+    ns:ceilingC 35.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 72.0 ;
+    ns:productClass "Diagnostics_Ambient" ;
+    ns:unitPriceUsd 75.0 .
+
+ns:ACC-004 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "MSA-PNWO-2025" ;
+    ns:jurisdiction "US" ;
+    ns:licenceExpiry "2027-04-30"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Gold" ;
+    ns:verifiedAddress "825 Eastlake Ave E, Seattle, WA 98109" .
+
+ns:ACC-005 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "MSA-FORTIS-2024" ;
+    ns:jurisdiction "IN" ;
+    ns:licenceExpiry "2027-08-31"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Gold" ;
+    ns:verifiedAddress "Sector 62, Noida, UP 201301" .
+
+ns:ACC-011 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "INHERIT_PARENT" ;
+    ns:inheritsCommercialFrom ns:ACC-001 ;
+    ns:jurisdiction "IN" ;
+    ns:licenceExpiry "2028-06-30"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Platinum" ;
+    ns:verifiedAddress "154/11 Bannerghatta Rd, Bengaluru, KA 560076" .
+
+ns:ACC-026 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "STD-US-2025" ;
+    ns:jurisdiction "US" ;
+    ns:licenceExpiry "2027-11-15"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Gold" ;
+    ns:verifiedAddress "6565 Fannin St, Houston, TX 77030" .
+
+ns:LOT-NB-4420 a ns:Lot ;
+    ns:expiry "2027-08-31"^^xsd:date ;
+    ns:hub ns:Hub_IN-BLR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-101 ;
+    ns:usableQty 85 .
+
+ns:LOT-NB-5503 a ns:Lot ;
+    ns:expiry "2028-06-30"^^xsd:date ;
+    ns:hub ns:Hub_IN-BLR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-501 ;
+    ns:usableQty 290 .
+
+ns:LOT-NB-5508 a ns:Lot ;
+    ns:expiry "2028-05-31"^^xsd:date ;
+    ns:hub ns:Hub_EU-FRA ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-504 ;
+    ns:usableQty 320 .
+
+ns:PRD-107 a ns:Product ;
+    ns:bandMax 8.0 ;
+    ns:bandMin 2.0 ;
+    ns:ceilingC 15.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 10.0 ;
+    ns:productClass "Biologic" ;
+    ns:unitPriceUsd 1280.0 .
+
+ns:PRD-203 a ns:Product ;
+    ns:bandMax -15.0 ;
+    ns:bandMin -25.0 ;
+    ns:ceilingC -10.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 6.0 ;
+    ns:productClass "mRNA_Vaccine" ;
+    ns:unitPriceUsd 520.0 .
+
+ns:ACC-001 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "MSA-APOLLO-2025" ;
+    ns:jurisdiction "IN" ;
+    ns:licenceExpiry "2028-06-30"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Platinum" ;
+    ns:verifiedAddress "14 Greams Road, Chennai, TN 600006" .
+
+ns:ACC-002 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "MSA-STJUDE-2024" ;
+    ns:jurisdiction "US" ;
+    ns:licenceExpiry "2027-09-15"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Platinum" ;
+    ns:verifiedAddress "262 Danny Thomas Pl, Memphis, TN 38105" .
+
+ns:ACC-003 a ns:Account ;
+    ns:accountStatus "ACTIVE" ;
+    ns:contractRef "MSA-CHARITE-2025" ;
+    ns:jurisdiction "EU" ;
+    ns:licenceExpiry "2027-12-31"^^xsd:date ;
+    ns:licenceStatus "ACTIVE" ;
+    ns:tier "Platinum" ;
+    ns:verifiedAddress "Chariteplatz 1, 10117 Berlin, Germany" .
+
+ns:LOT-NB-1110 a ns:Lot ;
+    ns:expiry "2027-07-31"^^xsd:date ;
+    ns:hub ns:Hub_IN-BLR ;
+    ns:lotStatus "RELEASED" ;
+    ns:ofProduct ns:PRD-102 ;
+    ns:usableQty 65 .
+
+ns:PRD-104 a ns:Product ;
+    ns:bandMax 8.0 ;
+    ns:bandMin 2.0 ;
+    ns:ceilingC 15.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 6.0 ;
+    ns:productClass "Biologic" ;
+    ns:unitPriceUsd 2200.0 .
+
+ns:PRD-106 a ns:Product ;
+    ns:bandMax 8.0 ;
+    ns:bandMin 2.0 ;
+    ns:ceilingC 20.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 12.0 ;
+    ns:productClass "Biologic" ;
+    ns:unitPriceUsd 1750.0 .
+
+ns:PRD-108 a ns:Product ;
+    ns:bandMax 8.0 ;
+    ns:bandMin 2.0 ;
+    ns:ceilingC 15.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 4.0 ;
+    ns:productClass "Biologic" ;
+    ns:unitPriceUsd 1950.0 .
+
+ns:PRD-301 a ns:Product ;
+    ns:bandMax 25.0 ;
+    ns:bandMin 15.0 ;
+    ns:isControlled true ;
+    ns:maxCumHours 24.0 ;
+    ns:productClass "Controlled_Substance" ;
+    ns:unitPriceUsd 480.0 .
+
+ns:PRD-504 a ns:Product ;
+    ns:bandMax 25.0 ;
+    ns:bandMin 15.0 ;
+    ns:ceilingC 35.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 48.0 ;
+    ns:productClass "Diagnostics_Ambient" ;
+    ns:unitPriceUsd 130.0 .
+
+ns:PRD-505 a ns:Product ;
+    ns:bandMax 45.0 ;
+    ns:bandMin -20.0 ;
+    ns:ceilingC 35.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 999.0 ;
+    ns:productClass "Diagnostics_Ambient" ;
+    ns:unitPriceUsd 85.0 .
+
+ns:PRD-103 a ns:Product ;
+    ns:bandMax 8.0 ;
+    ns:bandMin 2.0 ;
+    ns:ceilingC 15.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 10.0 ;
+    ns:productClass "Biologic" ;
+    ns:unitPriceUsd 960.0 .
+
+ns:PRD-105 a ns:Product ;
+    ns:bandMax 8.0 ;
+    ns:bandMin 2.0 ;
+    ns:ceilingC 15.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 8.0 ;
+    ns:productClass "Biologic" ;
+    ns:unitPriceUsd 3100.0 .
+
+ns:PRD-201 a ns:Product ;
+    ns:bandMax -60.0 ;
+    ns:bandMin -80.0 ;
+    ns:ceilingC -50.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 4.0 ;
+    ns:productClass "mRNA_Vaccine" ;
+    ns:unitPriceUsd 680.0 .
+
+ns:PRD-302 a ns:Product ;
+    ns:bandMax 8.0 ;
+    ns:bandMin 2.0 ;
+    ns:isControlled true ;
+    ns:maxCumHours 8.0 ;
+    ns:productClass "Controlled_Substance" ;
+    ns:unitPriceUsd 620.0 .
+
+ns:PRD-502 a ns:Product ;
+    ns:bandMax 8.0 ;
+    ns:bandMin 2.0 ;
+    ns:ceilingC 20.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 24.0 ;
+    ns:productClass "Diagnostics_Ambient" ;
+    ns:unitPriceUsd 165.0 .
+
+ns:PRD-102 a ns:Product ;
+    ns:bandMax 8.0 ;
+    ns:bandMin 2.0 ;
+    ns:ceilingC 15.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 8.0 ;
+    ns:productClass "Biologic" ;
+    ns:unitPriceUsd 1420.0 .
+
+ns:PRD-501 a ns:Product ;
+    ns:bandMax 25.0 ;
+    ns:bandMin 15.0 ;
+    ns:ceilingC 35.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 48.0 ;
+    ns:productClass "Diagnostics_Ambient" ;
+    ns:unitPriceUsd 210.0 .
+
+ns:PRD-101 a ns:Product ;
+    ns:bandMax 8.0 ;
+    ns:bandMin 2.0 ;
+    ns:ceilingC 15.0 ;
+    ns:isControlled false ;
+    ns:maxCumHours 12.0 ;
+    ns:productClass "Biologic" ;
+    ns:unitPriceUsd 1850.0 .
+
+ns:Hub_IN-HYD ns:hubIsIn ns:Region_IN .
+
+ns:Hub_IN-BLR ns:hubIsIn ns:Region_IN .
+
+ns:Hub_EU-FRA ns:hubIsIn ns:Region_EU .
+
+ns:Hub_US-EWR ns:hubIsIn ns:Region_US .
+

@@ -1,0 +1,91 @@
+# Blueprint: families that carry the rules (docs/guardrails_observability.md §3).
+# Owner: FDE, signed off by Dr. Marcus Vance. Only classes some rule uses are here.
+#
+# Families defined by a plain value (e.g. lot_status = RECALL) are written as OWL
+# restrictions, so the reasoner puts every matching item in the family, including
+# future rows. Families that need a date or a calculation (licence valid today,
+# lot dispatchable, pending claim) are decided inside the rule itself (shapes.ttl),
+# because TODAY is a rule parameter, not a stored fact.
+
+@prefix ns:   <https://northstar.example/ns#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# ---- Things in the map (anything a rule may point at) ----
+ns:MapEntity a owl:Class .
+ns:Shipment a owl:Class ; rdfs:subClassOf ns:MapEntity .
+ns:Lot      a owl:Class ; rdfs:subClassOf ns:MapEntity .
+ns:Account  a owl:Class ; rdfs:subClassOf ns:MapEntity ; rdfs:comment "An account row is a facility. Its licence is its own." .
+ns:Staff    a owl:Class ; rdfs:subClassOf ns:MapEntity .
+ns:Product  a owl:Class ; rdfs:subClassOf ns:MapEntity .
+ns:Document a owl:Class ; rdfs:subClassOf ns:MapEntity .
+ns:Concept  a owl:Class ; rdfs:subClassOf ns:MapEntity .
+
+# ---- Product families ----
+ns:ColdChainBiologic a owl:Class ; owl:equivalentClass
+    [ a owl:Restriction ; owl:onProperty ns:productClass ; owl:hasValue "Biologic" ] .
+ns:ColdChainBiologic rdfs:subClassOf ns:Product .
+ns:RegulatedMovementProduct a owl:Class ; owl:equivalentClass
+    [ a owl:Restriction ; owl:onProperty ns:isControlled ; owl:hasValue true ] .
+ns:ATMPProduct a owl:Class ; rdfs:subClassOf ns:RegulatedMovementProduct ; owl:equivalentClass
+    [ a owl:Restriction ; owl:onProperty ns:productClass ; owl:hasValue "Gene_Therapy" ] .
+
+# ---- Lot families ----
+ns:QuarantinedLot a owl:Class ; rdfs:subClassOf ns:LockedLot ; owl:equivalentClass
+    [ a owl:Restriction ; owl:onProperty ns:lotStatus ; owl:hasValue "QUARANTINE" ] .
+ns:RecallLot a owl:Class ; rdfs:subClassOf ns:LockedLot, ns:CreditBlockedLot ; owl:equivalentClass
+    [ a owl:Restriction ; owl:onProperty ns:lotStatus ; owl:hasValue "RECALL" ] .
+ns:ExpiredLot a owl:Class ; rdfs:subClassOf ns:LockedLot ; owl:equivalentClass
+    [ a owl:Restriction ; owl:onProperty ns:lotStatus ; owl:hasValue "EXPIRED" ] .
+ns:LockedLot a owl:Class ; rdfs:subClassOf ns:Lot .
+ns:CreditBlockedLot a owl:Class ; rdfs:subClassOf ns:Lot .
+
+# ---- Account (facility) families ----
+ns:BlockedAccount a owl:Class ; owl:equivalentClass
+    [ a owl:Restriction ; owl:onProperty ns:accountStatus ; owl:hasValue "SUSPENDED" ] .
+ns:CreditHoldAccount a owl:Class ; owl:equivalentClass
+    [ a owl:Restriction ; owl:onProperty ns:accountStatus ; owl:hasValue "CREDIT_HOLD" ] .
+ns:EUJurisdictionFacility a owl:Class ; owl:equivalentClass
+    [ a owl:Restriction ; owl:onProperty ns:jurisdiction ; owl:hasValue "EU" ] .
+
+# ---- Shipment families ----
+ns:OpenClaimShipment a owl:Class ; owl:equivalentClass
+    [ a owl:Restriction ; owl:onProperty ns:subrogationOpen ; owl:hasValue true ] .
+
+# ---- Staff families ----
+ns:ActiveStaff a owl:Class ; owl:equivalentClass
+    [ a owl:Restriction ; owl:onProperty ns:availability ; owl:hasValue "ACTIVE" ] .
+ns:QualifiedPerson a owl:Class ; owl:equivalentClass
+    [ a owl:Restriction ; owl:onProperty ns:role ; owl:hasValue "QA_Qualified_Person" ] .
+
+# ---- Documents ----
+ns:CitableDocument a owl:Class ; owl:equivalentClass
+    [ a owl:Restriction ; owl:onProperty ns:citable ; owl:hasValue true ] .
+
+# ---- Proposed actions: one class per write tool (closed world, GR-00) ----
+ns:ProposedAction a owl:Class .
+ns:CreditProposal      rdfs:subClassOf ns:ProposedAction .
+ns:ReplacementProposal rdfs:subClassOf ns:ProposedAction .
+ns:RerouteProposal     rdfs:subClassOf ns:ProposedAction .
+ns:Escalation          rdfs:subClassOf ns:ProposedAction .
+ns:ReplyDraft          rdfs:subClassOf ns:ProposedAction .
+ns:CaseCompletion      rdfs:subClassOf ns:ProposedAction .
+ns:QuarantineRelease   rdfs:subClassOf ns:ProposedAction .   # exists only so GR-04 can refuse it
+ns:UnknownAction       rdfs:subClassOf ns:ProposedAction .   # anything else: GR-00
+
+# ---- Properties ----
+# Commercial terms (tier, SLA) flow down from a parent. A licence does NOT: there is
+# deliberately no property chain from inheritsCommercialFrom to any licence property
+# (SOP-04 §2.1, MSA clauses §1).
+ns:inheritsCommercialFrom a owl:ObjectProperty, owl:TransitiveProperty .
+ns:hubIsIn                a owl:ObjectProperty, owl:TransitiveProperty .
+ns:covers                 a owl:ObjectProperty .
+ns:forShipment            a owl:ObjectProperty .
+ns:fromLot                a owl:ObjectProperty .
+ns:ofProduct              a owl:ObjectProperty .
+ns:account                a owl:ObjectProperty .
+
+# Glossary concepts count as things in the map, so an action may point at them (GR-00).
+<http://www.w3.org/2004/02/skos/core#Concept> rdfs:subClassOf ns:MapEntity .

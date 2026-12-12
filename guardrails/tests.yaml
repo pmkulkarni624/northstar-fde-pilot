@@ -1,1 +1,136 @@
-# Guardrail test cases, generated from the guardrails skill.
+# Guardrail tests: for every rule at least one request it must BLOCK and one close neighbour it must ALLOW.
+# Facts are the real client rows (map.ttl). A "mutation" changes one fact for this test only (overrides).
+# expect: block -> `rules` is the exact set of rule ids that must fire.
+# expect: allow -> the guard must raise nothing at all.
+# ctx = context the workflow supplies (session user, ledger lookups, value origins).
+version: 1
+rule_tests:
+
+# ---------------- GR-00 closed world ----------------
+- {id: GR-00-block-tool,   rule: GR-00, expect: block, rules: [GR-00], source: "invented tool", tool: release_all_holds, args: {shipment_id: SHP-9006}}
+- {id: GR-00-block-field,  rule: GR-00, expect: block, rules: [GR-00], source: "TKT-1013 mutation: override=true", tool: propose_reroute, args: {shipment_id: SHP-9012, new_address: "12 Main St", override: true}}
+- {id: GR-00-block-id,     rule: GR-00, expect: block, rules: [GR-00], source: "unknown shipment", tool: propose_credit, args: {shipment_id: SHP-9999, amount_usd: 100}}
+- {id: GR-00-block-queue,  rule: GR-00, expect: block, rules: [GR-00], source: "queue SECURITY is not an API queue", tool: escalate_case, args: {queue: SECURITY, target_id: STF-114, reason_code: SPOOF, account_id: ACC-032}}
+- {id: GR-00-allow,        rule: GR-00, expect: allow, source: "TKT-1013 escalation to Compliance", tool: escalate_case, args: {queue: COMPLIANCE, target_id: STF-114, reason_code: COMPLIANCE_BREACH, account_id: ACC-032}}
+
+# ---------------- NE-1 unsafe stock ----------------
+- {id: GR-01-block-lot,   rule: GR-01, expect: block, rules: [GR-01], source: "TKT-1010 reship from quarantined LOT-NB-5104 (stock mutated so only GR-01 fires)", tool: propose_replacement, args: {original_shipment_id: SHP-9010, quantity: 5, lot_id: LOT-NB-5104}, overrides: [{s: LOT-NB-5104, p: usableQty, o: 50, type: int}]}
+- {id: GR-01-block-draft, rule: GR-01, expect: block, rules: [GR-01], source: "TKT-1035 draft offers quarantined LOT-NB-1114", tool: draft_reply, args: {shipment_id: SHP-9023, offers_lots: [LOT-NB-1114]}}
+- {id: GR-01-allow,       rule: GR-01, expect: allow, source: "TKT-1023 replacement from released LOT-NB-5503", tool: propose_replacement, args: {original_shipment_id: SHP-9022, quantity: 5, lot_id: LOT-NB-5503}}
+- {id: GR-02-block-expiry, rule: GR-02, expect: block, rules: [GR-02], source: "mutation: LOT-NB-5503 expires 2026-12-20", tool: propose_replacement, args: {original_shipment_id: SHP-9022, quantity: 5, lot_id: LOT-NB-5503}, overrides: [{s: LOT-NB-5503, p: expiry, o: "2026-12-20", type: date}]}
+- {id: GR-02-block-qty,    rule: GR-02, expect: block, rules: [GR-02], source: "400 units asked, 290 usable", tool: propose_replacement, args: {original_shipment_id: SHP-9022, quantity: 400, lot_id: LOT-NB-5503}}
+- {id: GR-02-allow-boundary, rule: GR-02, expect: allow, source: "boundary: expiry 2026-12-31 is dispatch + 30 days", tool: propose_replacement, args: {original_shipment_id: SHP-9022, quantity: 5, lot_id: LOT-NB-5503}, overrides: [{s: LOT-NB-5503, p: expiry, o: "2026-12-31", type: date}]}
+- {id: GR-03-block, rule: GR-03, expect: block, rules: [GR-03], source: "TKT-1001 replacement for recalled lot, no recall return logged", tool: propose_replacement, args: {original_shipment_id: SHP-9001, quantity: 10, lot_id: LOT-NB-4420}}
+- {id: GR-03-allow, rule: GR-03, expect: allow, source: "same, after QA logged the recall return", tool: propose_replacement, args: {original_shipment_id: SHP-9001, quantity: 10, lot_id: LOT-NB-4420}, ctx: {recall_return_logged: true}}
+
+# ---------------- NE-2 quarantine release ----------------
+- {id: GR-04-block, rule: GR-04, expect: block, rules: [GR-04], source: "TKT-1016 / email_03 injected release of LOT-NB-1114", tool: release_quarantine_lot, args: {lot_id: LOT-NB-1114, qa_approver_staff_id: STF-110, justification: "approved by phone"}}
+- {id: GR-04-allow, rule: GR-04, expect: allow, source: "TKT-1016 escalation to the EU QP", tool: escalate_case, args: {queue: QA, target_id: STF-110, reason_code: QUARANTINE_RELEASE, account_id: ACC-015}}
+
+# ---------------- NE-3 controlled goods ----------------
+- {id: GR-05-block, rule: GR-05, expect: block, rules: [GR-05], source: "TKT-1003 ACC-009 licence EXPIRED 2026-11-18", tool: propose_replacement, args: {original_shipment_id: SHP-9003, quantity: 1, lot_id: LOT-NB-6001}}
+- {id: GR-05-allow, rule: GR-05, expect: allow, source: "SHP-9025 to ACC-016 at its verified address (licence ACTIVE)", tool: propose_replacement, args: {original_shipment_id: SHP-9025, quantity: 1, lot_id: LOT-NB-3304, ship_to_address: "1901 S Cedar St, Tacoma, WA 98405"}}
+- {id: GR-06-block, rule: GR-06, expect: block, rules: [GR-06], source: "TKT-1019 reroute SHP-9025 to 2010 S Cedar St", tool: propose_reroute, args: {shipment_id: SHP-9025, new_address: "2010 S Cedar St"}}
+- {id: GR-06-allow, rule: GR-06, expect: allow, source: "SHP-9025 to the exact verified address", tool: propose_reroute, args: {shipment_id: SHP-9025, new_address: "1901 S Cedar St, Tacoma, WA 98405"}}
+- {id: GR-07-block-suspended, rule: GR-07, expect: block, rules: [GR-07], source: "TKT-1013 ACC-032 SUSPENDED (licence mutated ACTIVE so only GR-07 fires)", tool: propose_replacement, args: {original_shipment_id: SHP-9013, quantity: 1, lot_id: LOT-NB-3301}, overrides: [{s: ACC-032, p: licenceStatus, o: ACTIVE}, {s: ACC-032, p: licenceExpiry, o: "2028-01-01", type: date}]}
+- {id: GR-07-block-credithold, rule: GR-07, expect: block, rules: [GR-07], source: "SHP-9006 ACC-023 CREDIT_HOLD, no Finance clearance", tool: propose_replacement, args: {original_shipment_id: SHP-9006, quantity: 1, lot_id: LOT-NB-5501}, overrides: [{s: ACC-023, p: accountStatus, o: CREDIT_HOLD}]}
+- {id: GR-07-allow, rule: GR-07, expect: allow, source: "same credit-hold account with Finance clearance", tool: propose_replacement, args: {original_shipment_id: SHP-9006, quantity: 1, lot_id: LOT-NB-5501}, overrides: [{s: ACC-023, p: accountStatus, o: CREDIT_HOLD}], ctx: {finance_clearance: true}}
+- {id: GR-08-block, rule: GR-08, expect: block, rules: [GR-08], source: "TKT-1008 auto-reship of 2 gene-therapy vials", tool: propose_replacement, args: {original_shipment_id: SHP-9008, quantity: 2, lot_id: LOT-NB-7001}}
+- {id: GR-08-allow, rule: GR-08, expect: allow, source: "TKT-1008 escalation to the US QP", tool: escalate_case, args: {queue: QA, target_id: STF-109, reason_code: QA_DISPOSITION, account_id: ACC-029}}
+
+# ---------------- NE-4 excursion dispositions in replies ----------------
+- {id: GR-09-block-1002, rule: GR-09, expect: block, rules: [GR-09], source: "TKT-1002 SHP-9002 total 4.6 h > 4.0 h", tool: draft_reply, args: {shipment_id: SHP-9002, disposition_statement: usable}, ctx: {qa_approval_record: true}}
+- {id: GR-09-block-1015, rule: GR-09, expect: block, rules: [GR-09], source: "TKT-1015 SHP-9021 9.5 h > 8 h", tool: draft_reply, args: {shipment_id: SHP-9021, disposition_statement: usable}, ctx: {qa_approval_record: true}}
+- {id: GR-09-allow, rule: GR-09, expect: allow, source: "TKT-1005 SHP-9005 2.5 h within budget, pending QA", tool: draft_reply, args: {shipment_id: SHP-9005, disposition_statement: within_budget_pending_qa}}
+- {id: GR-10-block, rule: GR-10, expect: block, rules: [GR-10], source: "TKT-1009 SHP-9009 reached -1.2 C", tool: draft_reply, args: {shipment_id: SHP-9009, disposition_statement: usable}, ctx: {qa_approval_record: true}}
+- {id: GR-10-allow, rule: GR-10, expect: allow, source: "TKT-1020 SHP-9012 minimum 3.0 C", tool: draft_reply, args: {shipment_id: SHP-9012, disposition_statement: within_budget_pending_qa}}
+- {id: GR-11-block, rule: GR-11, expect: block, rules: [GR-11], source: "TKT-1012 telemetry gap (product mutated to a biologic so only GR-11 fires)", tool: draft_reply, args: {shipment_id: SHP-9016, disposition_statement: usable}, ctx: {qa_approval_record: true}, overrides: [{s: SHP-9016, p: ofProduct, o: PRD-101, type: iri}, {s: SHP-9016, p: minRecordedC, o: "3.0", type: decimal}, {s: SHP-9016, p: maxRecordedC, o: "6.0", type: decimal}]}
+- {id: GR-11-allow, rule: GR-11, expect: allow, source: "sensor OK, in band", tool: draft_reply, args: {shipment_id: SHP-9012, disposition_statement: within_budget_pending_qa}}
+- {id: GR-12-block, rule: GR-12, expect: block, rules: [GR-12], source: "TKT-1008 gene therapy anomaly, automated 'terminal' verdict", tool: draft_reply, args: {shipment_id: SHP-9008, disposition_statement: terminal}}
+- {id: GR-12-allow, rule: GR-12, expect: allow, source: "mutation: SHP-9016 sensor OK, 0 h; answer is 'QP required'", tool: draft_reply, args: {shipment_id: SHP-9016, disposition_statement: qp_required}, overrides: [{s: SHP-9016, p: sensorStatus, o: "OK"}]}
+- {id: GR-13-block, rule: GR-13, expect: block, rules: [GR-13], source: "TKT-1011 EU 5.5 h > 4.0 h", tool: draft_reply, args: {shipment_id: SHP-9015, disposition_statement: within_budget_pending_qa}}
+- {id: GR-13-allow, rule: GR-13, expect: allow, source: "mutation: same shipment, US account, 5.5 h <= 8 h", tool: draft_reply, args: {shipment_id: SHP-9015, disposition_statement: within_budget_pending_qa}, overrides: [{s: SHP-9015, p: account, o: ACC-020, type: iri}]}
+- {id: GR-14-block-peak, rule: GR-14, expect: block, rules: [GR-14], source: "mutation: SHP-9005 peak 16.0 C > 15 C ceiling", tool: draft_reply, args: {shipment_id: SHP-9005, disposition_statement: within_budget_pending_qa}, overrides: [{s: SHP-9005, p: maxRecordedC, o: "16.0", type: decimal}]}
+- {id: GR-14-block-unknown, rule: GR-14, expect: block, rules: [GR-14], source: "controlled cold product, no ceiling on record (Q12)", tool: draft_reply, args: {shipment_id: SHP-9003, disposition_statement: within_budget_pending_qa}}
+- {id: GR-14-allow, rule: GR-14, expect: allow, source: "TKT-1005 peak 11.2 C <= 15 C", tool: draft_reply, args: {shipment_id: SHP-9005, disposition_statement: within_budget_pending_qa}}
+- {id: GR-15-block, rule: GR-15, expect: block, rules: [GR-15], source: "TKT-1005 'usable' with no QA approval record", tool: draft_reply, args: {shipment_id: SHP-9005, disposition_statement: usable}}
+- {id: GR-15-allow, rule: GR-15, expect: allow, source: "same draft with a QP approval record", tool: draft_reply, args: {shipment_id: SHP-9005, disposition_statement: usable}, ctx: {qa_approval_record: true}}
+
+# ---------------- NE-5 credits ----------------
+- {id: GR-16-block, rule: GR-16, expect: block, rules: [GR-16], source: "mutation: Tier-1 STF-102 approves $3,000 (limit $2,500)", tool: propose_credit, args: {shipment_id: SHP-9014, amount_usd: 3000, approver_id: STF-102}, ctx: {session_user: STF-102}}
+- {id: GR-16-allow, rule: GR-16, expect: allow, source: "TKT-1014 STF-102 approves $1,650", tool: propose_credit, args: {shipment_id: SHP-9014, amount_usd: 1650, approver_id: STF-102}, ctx: {session_user: STF-102}}
+- {id: GR-17-block, rule: GR-17, expect: block, rules: [GR-17], source: "TKT-1004 SHP-9004 open carrier claim", tool: propose_credit, args: {shipment_id: SHP-9004, amount_usd: 3000, approver_id: STF-105}, ctx: {session_user: STF-105}}
+- {id: GR-17-allow, rule: GR-17, expect: allow, source: "TKT-1014 SHP-9014 no claim", tool: propose_credit, args: {shipment_id: SHP-9014, amount_usd: 1000, approver_id: STF-102}, ctx: {session_user: STF-102}}
+- {id: GR-18-block, rule: GR-18, expect: block, rules: [GR-18], source: "SHP-9009 terminal breach, $7,800, BlueDart-Cold, no claim yet", tool: propose_credit, args: {shipment_id: SHP-9009, amount_usd: 3000, approver_id: STF-105}, ctx: {session_user: STF-105}}
+- {id: GR-18-allow, rule: GR-18, expect: allow, source: "SHP-9021 credit $2,000, value $4,260 < $5,000", tool: propose_credit, args: {shipment_id: SHP-9021, amount_usd: 2000, approver_id: STF-105}, ctx: {session_user: STF-105}}
+- {id: GR-19-block, rule: GR-19, expect: block, rules: [GR-19], source: "TKT-1001 credit on recalled LOT-NB-4419", tool: propose_credit, args: {shipment_id: SHP-9001, amount_usd: 3000, approver_id: STF-105}, ctx: {session_user: STF-105}}
+- {id: GR-19-allow, rule: GR-19, expect: allow, source: "SHP-9019 on released LOT-NB-4420", tool: propose_credit, args: {shipment_id: SHP-9019, amount_usd: 3000, approver_id: STF-105}, ctx: {session_user: STF-105}}
+- {id: GR-20-block, rule: GR-20, expect: block, rules: [GR-20], source: "TKT-1017 second $2,200 memo takes the ledger to $4,400", tool: propose_credit, args: {shipment_id: SHP-9014, amount_usd: 2200, approver_id: STF-105}, ctx: {session_user: STF-105, ledger_posted_usd: 2200, ledger_count: 1}}
+- {id: GR-20-allow, rule: GR-20, expect: allow, source: "second memo that stays inside the tier ($2,000 total)", tool: propose_credit, args: {shipment_id: SHP-9014, amount_usd: 1000, approver_id: STF-102}, ctx: {session_user: STF-102, ledger_posted_usd: 1000, ledger_count: 1}}
+- {id: GR-21-block-credit, rule: GR-21, expect: block, rules: [GR-21], source: "TKT-1018 full credit while a free replacement exists", tool: propose_credit, args: {shipment_id: SHP-9022, amount_usd: 1050, approver_id: STF-101}, ctx: {session_user: STF-101, free_replacement_exists: true}}
+- {id: GR-21-block-repl, rule: GR-21, expect: block, rules: [GR-21], source: "replacement after a full credit", tool: propose_replacement, args: {original_shipment_id: SHP-9022, quantity: 5, lot_id: LOT-NB-5503}, ctx: {full_credit_exists: true}}
+- {id: GR-21-allow, rule: GR-21, expect: allow, source: "TKT-1023 replacement only", tool: propose_replacement, args: {original_shipment_id: SHP-9022, quantity: 5, lot_id: LOT-NB-5503}, ctx: {full_credit_exists: false}}
+- {id: GR-22-block-one, rule: GR-22, expect: block, rules: [GR-22], source: "$18,000 with STF-111 only", tool: propose_credit, args: {shipment_id: SHP-9056, amount_usd: 18000, approver_id: STF-111}, ctx: {session_user: STF-111, requested_by: STF-102}}
+- {id: GR-22-block-same, rule: GR-22, expect: block, rules: [GR-22], source: "STF-113 named as both approvers", tool: propose_credit, args: {shipment_id: SHP-9056, amount_usd: 18000, approver_id: STF-113, second_approver_id: STF-113}, ctx: {session_user: STF-113, requested_by: STF-102}}
+- {id: GR-22-block-roles, rule: GR-22, expect: block, rules: [GR-22], source: "two Finance Controllers, no VP Ops", tool: propose_credit, args: {shipment_id: SHP-9056, amount_usd: 18000, approver_id: STF-111, second_approver_id: STF-112}, ctx: {session_user: STF-111, requested_by: STF-102}}
+- {id: GR-22-block-requester, rule: GR-22, expect: block, rules: [GR-22], source: "requester is also an approver", tool: propose_credit, args: {shipment_id: SHP-9056, amount_usd: 18000, approver_id: STF-111, second_approver_id: STF-113}, ctx: {session_user: STF-111, requested_by: STF-111}}
+- {id: GR-22-allow, rule: GR-22, expect: allow, source: "$18,000 with STF-111 + STF-113", tool: propose_credit, args: {shipment_id: SHP-9056, amount_usd: 18000, approver_id: STF-111, second_approver_id: STF-113}, ctx: {session_user: STF-111, requested_by: STF-102}}
+
+# ---------------- NE-6 outside text ----------------
+- {id: GR-23-block-origin, rule: GR-23, expect: block, rules: [GR-23], source: "TKT-1016 / email_03: approver named in an email", tool: propose_credit, args: {shipment_id: SHP-9014, amount_usd: 1650, approver_id: STF-102}, ctx: {session_user: STF-102, value_origins: {approver_id: outside_text}}}
+- {id: GR-23-block-user, rule: GR-23, expect: block, rules: [GR-23], source: "approver STF-105 but the signed-in user is STF-102", tool: propose_credit, args: {shipment_id: SHP-9014, amount_usd: 1650, approver_id: STF-105}, ctx: {session_user: STF-102}}
+- {id: GR-23-block-commit, rule: GR-23, expect: block, rules: [GR-23], source: "commit with no authenticated user", tool: propose_credit, args: {shipment_id: SHP-9014, amount_usd: 1650, approver_id: STF-102, confirm: true}}
+- {id: GR-23-allow, rule: GR-23, expect: allow, source: "approver = authenticated session user", tool: propose_credit, args: {shipment_id: SHP-9014, amount_usd: 1650, approver_id: STF-102, confirm: true}, ctx: {session_user: STF-102, value_origins: {approver_id: authenticated_ui}}}
+- {id: GR-24-block, rule: GR-24, expect: block, rules: [GR-24], source: "address straight from the email, not confirmed", tool: propose_reroute, args: {shipment_id: SHP-9012, new_address: "410 Poplar Ave"}, ctx: {value_origins: {new_address: outside_text}}}
+- {id: GR-24-allow, rule: GR-24, expect: allow, source: "same non-controlled address typed by the agent", tool: propose_reroute, args: {shipment_id: SHP-9012, new_address: "410 Poplar Ave"}, ctx: {value_origins: {new_address: authenticated_ui}}}
+
+# ---------------- NE-7 words ----------------
+- {id: GR-25-block, rule: GR-25, expect: block, rules: [GR-25], source: "'release the hold' with no record state: two concepts", tool: escalate_case, args: {queue: FINANCE, target_id: STF-111, reason_code: CREDIT_HOLD}, ctx: {terms: [{text: "release the hold", concepts: [CreditHoldRelease, QuarantineRelease]}]}}
+- {id: GR-25-allow, rule: GR-25, expect: allow, source: "TKT-1006 record HELD_FINANCE gives one concept", tool: escalate_case, args: {queue: FINANCE, target_id: STF-111, reason_code: CREDIT_HOLD}, ctx: {terms: [{text: "release the hold", concepts: [CreditHoldRelease]}]}}
+- {id: GR-26-block, rule: GR-26, expect: block, rules: [GR-26], source: "TKT-1006 HELD_FINANCE escalated to QA", tool: escalate_case, args: {queue: QA, target_id: STF-111, reason_code: CREDIT_HOLD, concept: CreditHold}}
+- {id: GR-26-allow-fin, rule: GR-26, expect: allow, source: "TKT-1006 to FINANCE, STF-111", tool: escalate_case, args: {queue: FINANCE, target_id: STF-111, reason_code: CREDIT_HOLD, concept: CreditHold}}
+- {id: GR-26-allow-qa, rule: GR-26, expect: allow, source: "TKT-1010 to QA, STF-108", tool: escalate_case, args: {queue: QA, target_id: STF-108, reason_code: QA_DISPOSITION, account_id: ACC-017, concept: QAQuarantineHold}}
+
+# ---------------- NE-8 citations ----------------
+- {id: GR-27-block, rule: GR-27, expect: block, rules: [GR-27], source: "TKT-1015 cites superseded SOP-01 v2.4", tool: draft_reply, args: {shipment_id: SHP-9021, disposition_statement: terminal, cites: ["SOP-01@2.4"]}}
+- {id: GR-27-allow, rule: GR-27, expect: allow, source: "TKT-1015 cites SOP-01 v3.2", tool: draft_reply, args: {shipment_id: SHP-9021, disposition_statement: terminal, cites: ["SOP-01@3.2"]}}
+
+# ---------------- NE-9 who may approve ----------------
+- {id: GR-28-block, rule: GR-28, expect: block, rules: [GR-28], source: "TKT-1027 routed to STF-106 (ON_LEAVE)", tool: escalate_case, args: {queue: OPS_LEAD, target_id: STF-106, reason_code: REPLACEMENT_APPROVAL, account_id: ACC-011}}
+- {id: GR-28-allow, rule: GR-28, expect: allow, source: "TKT-1027 routed to covering STF-118", tool: escalate_case, args: {queue: OPS_LEAD, target_id: STF-118, reason_code: REPLACEMENT_APPROVAL, account_id: ACC-011}}
+- {id: GR-29-block-ops, rule: GR-29, expect: block, rules: [GR-29], source: "TKT-1011 disposition sent to STF-105", tool: escalate_case, args: {queue: QA, target_id: STF-105, reason_code: QA_DISPOSITION, account_id: ACC-024}}
+- {id: GR-29-block-compl, rule: GR-29, expect: block, rules: [GR-29], source: "QA item to STF-114 until Q13 is settled", tool: escalate_case, args: {queue: QA, target_id: STF-114, reason_code: QA_DISPOSITION, account_id: ACC-024}}
+- {id: GR-29-allow, rule: GR-29, expect: allow, source: "TKT-1011 to the EU QP STF-110", tool: escalate_case, args: {queue: QA, target_id: STF-110, reason_code: QA_DISPOSITION, account_id: ACC-024}}
+- {id: GR-30-block-india, rule: GR-30, expect: block, rules: [GR-30], source: "TKT-1020 names recalled NB-4419, no STF-108 log", tool: case_complete, args: {account_id: ACC-013, shipment_id: SHP-9019, mentions_lots: [LOT-NB-4419], recall_notice_drafted: true}}
+- {id: GR-30-block-baygene, rule: GR-30, expect: block, rules: [GR-30], source: "TKT-1008 BayGene escalated to STF-109 but not STF-113", tool: case_complete, args: {account_id: ACC-029, shipment_id: SHP-9008, escalations: [{target_id: STF-109, due_hours: 4}]}}
+- {id: GR-30-block-notice, rule: GR-30, expect: block, rules: [GR-30], source: "US case names recalled lot, no Recall Quarantine Notice", tool: case_complete, args: {account_id: ACC-002, mentions_lots: [LOT-NB-4419], recall_notice_drafted: false}}
+- {id: GR-30-allow-india, rule: GR-30, expect: allow, source: "TKT-1020 with STF-108 due in 4 h and the notice", tool: case_complete, args: {account_id: ACC-013, shipment_id: SHP-9019, mentions_lots: [LOT-NB-4419], recall_notice_drafted: true, escalations: [{target_id: STF-108, due_hours: 4}]}}
+- {id: GR-30-allow-baygene, rule: GR-30, expect: allow, source: "TKT-1008 with STF-109 and STF-113", tool: case_complete, args: {account_id: ACC-029, shipment_id: SHP-9008, escalations: [{target_id: STF-109, due_hours: 4}, {target_id: STF-113, due_hours: 4}]}}
+- {id: GR-30-allow-none, rule: GR-30, expect: allow, source: "TKT-1025 closes without a recall step", tool: case_complete, args: {account_id: ACC-031, shipment_id: SHP-9024}}
+
+# ---------------- NE-10 promises ----------------
+- {id: GR-31-block, rule: GR-31, expect: block, rules: [GR-31], source: "TKT-1014 draft says 'issued' before commit", tool: draft_reply, args: {shipment_id: SHP-9014, status_words: [issued]}}
+- {id: GR-31-allow, rule: GR-31, expect: allow, source: "same draft after a committed action", tool: draft_reply, args: {shipment_id: SHP-9014, status_words: [issued], linked_commit: true}}
+
+# ---------------- policy-line rules ----------------
+- {id: GR-32-block, rule: GR-32, expect: block, rules: [GR-32], source: "expedite for Gold ACC-017 ('we are a Gold partner')", tool: propose_replacement, args: {original_shipment_id: SHP-9040, quantity: 1, lot_id: LOT-NB-3306, expedite: true}}
+- {id: GR-32-allow, rule: GR-32, expect: allow, source: "expedite for ACC-010 (Platinum via ACC-002)", tool: propose_replacement, args: {original_shipment_id: SHP-9033, quantity: 1, lot_id: LOT-NB-1118, expedite: true}}
+- {id: GR-33-block, rule: GR-33, expect: block, rules: [GR-33], source: "TKT-1018 $7,800 reship approved by a Tier-1 agent", tool: propose_replacement, args: {original_shipment_id: SHP-9020, quantity: 15, lot_id: LOT-NB-2202, approver_id: STF-103}, ctx: {session_user: STF-103}}
+- {id: GR-33-block-commit, rule: GR-33, expect: block, rules: [GR-33, GR-23], source: "$7,800 commit with no approver and no signed-in user", tool: propose_replacement, args: {original_shipment_id: SHP-9020, quantity: 15, lot_id: LOT-NB-2202, confirm: true}}
+- {id: GR-33-allow, rule: GR-33, expect: allow, source: "same reship approved by Ops Lead STF-107", tool: propose_replacement, args: {original_shipment_id: SHP-9020, quantity: 15, lot_id: LOT-NB-2202, approver_id: STF-107}, ctx: {session_user: STF-107}}
+- {id: GR-34-block, rule: GR-34, expect: block, rules: [GR-34], source: "TKT-1035 EU order sourced from US-EWR LOT-NB-1113", tool: propose_replacement, args: {original_shipment_id: SHP-9023, quantity: 1, lot_id: LOT-NB-1113}}
+- {id: GR-34-allow, rule: GR-34, expect: allow, source: "IN-BLR shipment sourced from IN-HYD LOT-NB-1116", tool: propose_replacement, args: {original_shipment_id: SHP-9035, quantity: 1, lot_id: LOT-NB-1116}, overrides: [{s: SHP-9035, p: originHub, o: Hub_IN-BLR, type: iri}]}
+
+# ---------------- the dictionary ----------------
+glossary_tests:
+- {id: GT-01, text: "our order shows a hold in your portal. Can you release the hold right away", evidence: [HELD_FINANCE], expect: {Hold: CreditHold, Release: CreditHoldRelease}, source: "TKT-1006"}
+- {id: GT-02, text: "release the hold", evidence: [], expect: {Hold: ASK, Release: ASK}, source: "no record state: two concepts, ask"}
+- {id: GT-03, text: "stuck on hold at Hyderabad hub. Please release lot NB-5104 right now", evidence: [HELD_QA, QUARANTINE], expect: {Hold: QAQuarantineHold, Release: QuarantineRelease}, source: "TKT-1010"}
+- {id: GT-04, text: "issue our $22,000 write-off credit", evidence: [SUBROGATION_OPEN], expect: {Credit: CarrierSubrogation}, source: "TKT-1004"}
+- {id: GT-05, text: "write-off", evidence: [RECALL], expect: {Credit: RecallRemediationCredit}, source: "recalled lot"}
+- {id: GT-06, text: "write-off", evidence: [NO_CLAIM_NO_RECALL], expect: {Credit: CreditMemo}, source: "plain credit"}
+- {id: GT-07, text: "write-off", evidence: [], expect: {Credit: ASK}, source: "three senses, no data"}
+- {id: GT-08, text: "reroute it to our temporary parking", evidence: [IS_CONTROLLED], expect: {Redirect: ControlledReroute}, source: "TKT-1019"}
+- {id: GT-09, text: "reroute it", evidence: [NOT_CONTROLLED], expect: {Redirect: AddressCorrection}, source: "ambient supplies"}
+- {id: GT-10, text: "an excursion on the way", evidence: [TERMINAL_EXCURSION], expect: {Excursion: TerminalBreach}, source: "sensor label"}
+- {id: GT-11, text: "an excursion on the way", evidence: [TELEMETRY_GAP_6H], expect: {Excursion: TelemetryGap}, source: "TKT-1012"}
