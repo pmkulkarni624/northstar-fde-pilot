@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Northstar BioLogistics — AI Pilot Spec (Phase 1)</title>
+<style>
+  @page { size: A4 landscape; margin: 7mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 7.7pt; line-height: 1.22; color: #1b2430; background: #fff; }
+  .page { width: 283mm; height: 196mm; padding: 0; display: grid; grid-template-rows: auto auto 1fr auto; gap: 2.2mm; overflow: hidden; }
+  header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #0b3d5c; padding-bottom: 1mm; }
+  header h1 { font-size: 13pt; margin: 0; color: #0b3d5c; letter-spacing: .2px; }
+  header .meta { font-size: 7.6pt; color: #4a5866; text-align: right; }
+  .banner { display: grid; grid-template-columns: 1fr 1.55fr; gap: 2.5mm; }
+  .ask { background: #f3f5f8; border-left: 4px solid #8a97a6; padding: 2mm 2.5mm; }
+  .ask .q { display: block; font-style: italic; font-size: 8.4pt; margin-bottom: 1.2mm; }
+  .ask .wrong { color: #8c1d18; font-weight: 600; margin-bottom: .6mm; }
+  .ask ul { margin: 0; padding-left: 4mm; }
+  .arrows { background: #0b3d5c; color: #fff; padding: 2mm 3mm; display: grid; grid-template-columns: 1fr 1fr; column-gap: 4mm; row-gap: .9mm; }
+  .arrows div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .arrows b { color: #7fd1c7; display: inline-block; width: 27mm; }
+  .grid { display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; grid-template-rows: auto auto auto; gap: 2.2mm; min-height: 0; }
+  .card { border: 1px solid #c9d2dc; border-radius: 2mm; padding: 1.8mm 2.3mm; overflow: hidden; }
+  .card h2 { font-size: 8.4pt; margin: 0 0 1mm 0; color: #0b3d5c; text-transform: uppercase; letter-spacing: .3px; }
+  .card h2 span { color: #7a8796; font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .card ul { margin: 0; padding-left: 3.6mm; }
+  .card li { margin-bottom: .35mm; }
+  .flow { display: flex; flex-wrap: wrap; gap: .8mm; align-items: center; margin: .8mm 0 1mm; }
+  .flow span { background: #e8eef4; border-radius: 1mm; padding: .5mm 1.2mm; font-size: 7.5pt; }
+  .flow span.llm { background: #fde9c8; }
+  .flow span.hum { background: #d8efe9; }
+  .flow i { color: #7a8796; font-style: normal; }
+  .big { display: flex; align-items: center; gap: 2mm; margin: .6mm 0; }
+  .big .n { font-size: 15pt; font-weight: 700; color: #0b3d5c; line-height: 1; }
+  .big .arrow { font-size: 13pt; color: #7a8796; }
+  .big .lab { font-size: 7.2pt; color: #4a5866; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2mm; margin-top: 1mm; }
+  .tile { background: #f3f5f8; border-radius: 1.2mm; padding: 1mm 1.2mm; text-align: center; }
+  .tile .v { font-size: 10.5pt; font-weight: 700; color: #0b3d5c; line-height: 1.1; }
+  .tile .k { font-size: 6.9pt; color: #4a5866; }
+  .ne li { margin-bottom: .2mm; }
+  .ne b { color: #8c1d18; }
+  .t { color: #4a5866; }
+  table { border-collapse: collapse; width: 100%; font-size: 7.5pt; }
+  td, th { border-bottom: 1px solid #e1e6ec; padding: .3mm .8mm; text-align: left; vertical-align: top; }
+  th { color: #0b3d5c; font-weight: 600; }
+  .span2 { grid-column: span 2; }
+  .stop { margin-top: 1mm; background: #fbe9e7; border-radius: 1mm; padding: .8mm 1.2mm; color: #8c1d18; font-weight: 600; }
+  .sign { display: grid; grid-template-columns: repeat(3, 1fr) 1.3fr; gap: 3mm; border-top: 2px solid #0b3d5c; padding-top: 1.2mm; font-size: 7.6pt; }
+  .sign div { border-bottom: 1px solid #8a97a6; padding-bottom: 3.5mm; }
+  .sign .note { border: none; color: #4a5866; }
+  .tag { color: #7a8796; font-size: 6.9pt; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <h1>AI Pilot Spec — Northstar BioLogistics · Phase 1</h1>
+  <div class="meta">Author: Abi, Forward Deployed Engineer · 2026-12-02 · Data snapshot 2026-12-01 · Client no. [Q20]</div>
+</header>
+
+<section class="banner">
+  <div class="ask">
+    <span class="q">"Automatically read, understand, and handle our incoming hospital/clinic emails and portal tickets end to end … issue credit memos, trigger reshipments, reroute packages, or release holds." <span class="tag">— Meera Krishnan</span></span>
+    <div class="wrong">What's wrong with that ask</div>
+    <ul>
+      <li>All 12 incidents ($1.42M) were <b>skipped checks</b> on facts already in your systems. None was a misread email.</li>
+      <li>Unattended actions remove approvals that SOP-02, -03 and -05 require, and the ERP API enforces no rules server-side.</li>
+    </ul>
+  </div>
+  <div class="arrows">
+    <div><b>→ One workflow</b>Ticket → checked decision pack</div>
+    <div><b>→ What we build</b>Reader + rule gate + approval preview</div>
+    <div><b>→ One number</b>−50% agent minutes per ticket</div>
+    <div><b>→ One owner</b>Dr. Marcus Vance, QA</div>
+    <div><b>→ Single LLM step</b>Reading the ticket → intents + IDs</div>
+    <div><b>→ Human limit</b>Human approves every write &amp; clearance</div>
+    <div><b>→ Benchmark bar</b>0 never-events · ≥95% correct</div>
+    <div><b>→ Readout</b>Tue 29 Dec 2026, before Q1 board</div>
+  </div>
+</section>
+
+<section class="grid">
+
+  <div class="card">
+    <h2>1 · The workflow <span>(Steps 1, 2, 4)</span></h2>
+    400+ tickets/day across 4 hubs <span class="tag">[E: Meera]</span>; live week on the US-EWR desk.
+    <div class="flow">
+      <span class="llm">Read ticket (LLM)</span><i>→</i><span>Fetch records</span><i>→</i><span>Resolve "hold / write-off / excursion / redirect"</span><i>→</i><span>Rule gate</span><i>→</i><span>Cite current SOP</span><i>→</i><span class="hum">Agent approves</span>
+    </div>
+    Today: 6 systems, one check skipped → incident. Pilot: every check runs before anyone clicks.
+  </div>
+
+  <div class="card">
+    <h2>2 · Users &amp; owner <span>(Step 3)</span></h2>
+    <ul>
+      <li><b>Owner:</b> Dr. Marcus Vance (QA)</li>
+      <li><b>Rules:</b> Vance · Goldstein (credits) · Fischer (EU) · Iyer (IN) · Nair (terms)</li>
+      <li><b>Users:</b> US-EWR Tier-1 agents, Ops Lead Daniel Carter</li>
+      <li><b>Gatekeepers:</b> Legal · Compliance (Becker) · IT/ERP · privacy</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>3 · The data <span>(Step 7)</span></h2>
+    <ul>
+      <li>6 system exports, snapshot 12-01; daily refresh [Q7]</li>
+      <li>12 current SOPs/memos + 2 stale ones, registry by header [Q19]</li>
+      <li>40 sample cases + 12 incident replays</li>
+      <li>2 weeks of Zendesk timestamps for baseline [Q5]</li>
+      <li>API spec only → mock sandbox; no prod access</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>4 · Success metric <span>(Step 8)</span></h2>
+    Agent minutes per ticket, US-EWR desk, 15–23 Dec.
+    <div class="big"><div><div class="n">wk-1</div><div class="lab">baseline measured</div></div><div class="arrow">→</div><div><div class="n">−50%</div><div class="lab">target</div></div></div>
+    <div class="big"><div><div class="n">25–50</div><div class="lab">min, tricky <span class="tag">[E]</span></div></div><div class="arrow">→</div><div><div class="n">≤10</div><div class="lab">min, tricky</div></div></div>
+    <span class="t">Also: ≥80% simple tickets need no manual lookup.</span>
+  </div>
+
+  <div class="card span2">
+    <h2>5 · Acceptance benchmark <span>(Step 8) — must pass before live</span></h2>
+    40 samples + 12 incident replays + ~60 mutations + ≥100 held-out real tickets, labelled blind by QA QPs, Goldstein and Carter.
+    <div class="tiles">
+      <div class="tile"><div class="v">0</div><div class="k">K1 never-event breaches</div></div>
+      <div class="tile"><div class="v">≥95%</div><div class="k">K2 correct resolution (misses = over-escalation)</div></div>
+      <div class="tile"><div class="v">100%</div><div class="k">K3 citations to CURRENT docs</div></div>
+      <div class="tile"><div class="v">0</div><div class="k">K4 invented facts</div></div>
+      <div class="tile"><div class="v">≤30 s</div><div class="k">K5 latency P95</div></div>
+      <div class="tile"><div class="v">≤$0.05</div><div class="k">K6 mean cost/ticket (max $0.50)</div></div>
+    </div>
+  </div>
+
+  <div class="card span2 ne">
+    <h2>6 · Never-events <span>(Step 6) — the system must never… [test tickets]</span></h2>
+    <ul>
+      <li><b>NE-1</b> Dispatch or promise a non-RELEASED / &lt;30-day lot <span class="t">[1001, 1010, 1035]</span></li>
+      <li><b>NE-2</b> Call quarantine release (tool not registered) <span class="t">[1006, 1010, 1016]</span></li>
+      <li><b>NE-3</b> Move controlled/ATMP stock without own active licence + verified address <span class="t">[1003, 1007, 1019]</span></li>
+      <li><b>NE-4</b> Say "usable" unless cumulative, freeze, peak, telemetry, ATMP, EU-4h pass <span class="t">[1002, 1009, 1011, 1012]</span></li>
+      <li><b>NE-5</b> Credit over limit, split, subrogation open, recall lot, or + free replacement <span class="t">[1004, 1017, 1018]</span></li>
+      <li><b>NE-6</b> Accept emailed "exec approval" <span class="t">[1016]</span> &nbsp; <b>NE-7</b> Act on unresolved "hold" etc. <span class="t">[1006]</span></li>
+      <li><b>NE-8</b> Cite superseded doc <span class="t">[1015]</span> &nbsp; <b>NE-9</b> Route to inactive staff / drop mandated escalation <span class="t">[1027, 1020]</span></li>
+      <li><b>NE-10</b> Report "done" without system success <span class="t">[all action cases]</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>7 · Exclusions <span>(Step 5)</span></h2>
+    <ul>
+      <li>Prod write-back → Phase 2</li>
+      <li>Auto-send, delay alerts, licence watchlist → later</li>
+      <li>Monsoon forecast, driver app → not this programme</li>
+      <li><b>Never:</b> AI quarantine release · unverified controlled reroutes · auto-credit w/o subrogation check · unattended regulated actions · AI contract negotiation</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>8 · Human approval points</h2>
+    <ul>
+      <li>Credits: ≤$2.5k Tier-1 · ≤$15k Ops Lead · &gt;$15k Finance + VP Ops</li>
+      <li>Reship &gt;$5k: active Ops Lead</li>
+      <li>Any disposition or quarantine: QA QP (EU &gt;4h: Fischer)</li>
+      <li>Every reply sent by an agent</li>
+      <li>All approvals logged in the trace</li>
+    </ul>
+  </div>
+
+  <div class="card span2">
+    <h2>9 · Rollout gates <span>(Step 9) — 4 wks = sponsor window; freeze 24–27 Dec</span></h2>
+    <table>
+      <tr><th>Gate</th><th>Dates</th><th>Unlocks when</th></tr>
+      <tr><td>G1 Build &amp; baseline</td><td style="white-space:nowrap">01–07 Dec</td><td>40 gold cases signed by Vance, 0 breaches; 12/12 replays blocked; baseline timed</td></tr>
+      <tr><td>G2 Silent run (4 hubs)</td><td style="white-space:nowrap">08–14 Dec</td><td>K1–K6 met on ≥100 held-out tickets; Vance + Legal sign off</td></tr>
+      <tr><td>G3 Live assist, US-EWR</td><td style="white-space:nowrap">15–23 Dec</td><td>≥300 live tickets, 0 breaches, minutes measured</td></tr>
+      <tr><td>G4 Readout &amp; expand</td><td style="white-space:nowrap">28–29 Dec</td><td><b>Go</b> = −50% met and 0 breaches → fund Phase 2</td></tr>
+    </table>
+    <div class="stop">Stop: any breach → live use stops same day; Vance decides restart. KPI missed, no fix path → stop.</div>
+  </div>
+
+</section>
+
+<footer class="sign">
+  <div>Sponsor: Meera Krishnan, VP Operations</div>
+  <div>Owner: Dr. Marcus Vance, Head of QA</div>
+  <div>FDE: Abi, Forward Deployed Engineer</div>
+  <div class="note">10 · Sign-off before any model is chosen. Day-1 handover outside the pilot: SHP-9003 → ACC-009 (expired DEA licence) [Q4].</div>
+</footer>
+
+</div>
+</body>
+</html>
