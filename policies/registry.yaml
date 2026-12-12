@@ -1,0 +1,213 @@
+# Document registry, DRAFT. Built from the header of each file in client_data/policies_and_sops/.
+# One entry per file (14). policies.py will load this to decide what may be cited.
+#
+# status: CURRENT | SUPERSEDED | ARCHIVED
+# status_basis: header   = the header says so
+#               inferred = the header gives no status; treated as current because nothing
+#                          supersedes it. CONFIRM these with Dr. Marcus Vance / Compliance.
+# citable: true only for CURRENT documents (NE-8: never cite a superseded or archived one).
+# id_source: header | filename (no id in the header; taken from the file name)
+# null = the header does not say.
+
+as_of: 2026-12-01
+directory: client_data/policies_and_sops
+
+documents:
+  # ---------------------------------------------------------------- SOPs
+  - doc_id: SOP-01
+    file: SOP-01_Temperature_Excursion_v3.2_CURRENT.md
+    title: "SOP-01: Cold-Chain Temperature Excursion Handling"
+    version: "3.2"
+    status: CURRENT
+    status_basis: header
+    citable: true
+    date: 2026-09-01
+    date_kind: effective
+    owner: Global Quality Assurance (Dr. Marcus Vance)
+    supersedes: SOP-01_Temperature_Excursion_v2.4_SUPERSEDED.md
+    superseded_by: null
+    id_source: header
+
+  - doc_id: SOP-01
+    file: SOP-01_Temperature_Excursion_v2.4_SUPERSEDED.md
+    title: "SOP-01: Cold-Chain Temperature Excursion Handling"
+    version: "2.4"
+    status: SUPERSEDED
+    status_basis: header
+    citable: false
+    date: 2024-03-15
+    date_kind: effective
+    owner: null
+    supersedes: null
+    superseded_by: SOP-01_Temperature_Excursion_v3.2_CURRENT.md   # on 2026-09-01; "retained for audit archive only"
+    id_source: header
+
+  - doc_id: SOP-02
+    file: SOP-02_Replacement_and_Emergency_Reshipment_v2.1.md
+    title: "SOP-02: Replacement & Emergency Cold-Chain Reshipment"
+    version: "2.1"
+    status: CURRENT
+    status_basis: header
+    citable: true
+    date: 2026-08-15
+    date_kind: effective
+    owner: null
+    supersedes: null
+    superseded_by: null
+    id_source: header
+
+  - doc_id: SOP-03
+    file: SOP-03_Credit_Memo_and_Refund_Authority_v4.0.md
+    title: "SOP-03: Credit Memo & Refund Authority Matrix"
+    version: "4.0"
+    status: CURRENT
+    status_basis: header
+    citable: true
+    date: 2026-10-01
+    date_kind: effective
+    owner: null
+    supersedes: null
+    superseded_by: null
+    id_source: header
+
+  - doc_id: SOP-04
+    file: SOP-04_Controlled_Substances_and_Licence_Compliance.md
+    title: "SOP-04: Controlled Substances & Facility Licence Compliance"
+    version: "2.5"
+    status: CURRENT                    # header: "CURRENT - FEDERAL / REGULATORY LAW"
+    status_basis: header
+    citable: true
+    date: 2026-06-01
+    date_kind: effective
+    owner: null
+    supersedes: null
+    superseded_by: null
+    id_source: header
+
+  - doc_id: SOP-05
+    file: SOP-05_Batch_Recall_and_Quarantine_Protocol.md
+    title: "SOP-05: Batch Recall & QA Quarantine Protocol"
+    version: "3.0"
+    status: CURRENT
+    status_basis: header
+    citable: true
+    date: 2026-07-01
+    date_kind: effective
+    owner: null
+    supersedes: null
+    superseded_by: null
+    id_source: header
+
+  - doc_id: SOP-06
+    file: SOP-06_Regional_Addendum_EU_GDP_and_India_CDSCO.md
+    title: "SOP-06: Regional Regulatory Addenda (EU-GDP & India CDSCO)"
+    version: "1.8"
+    status: CURRENT
+    status_basis: header
+    citable: true
+    date: 2026-09-15
+    date_kind: effective
+    owner: null
+    supersedes: null
+    superseded_by: null
+    id_source: header
+
+  - doc_id: SOP-07
+    file: SOP-07_Carrier_SLA_and_Subrogation_Claims.md
+    title: "SOP-07: Carrier SLA & Subrogation Claims"
+    version: "2.0"
+    status: CURRENT
+    status_basis: header
+    citable: true
+    date: 2026-05-01
+    date_kind: effective
+    owner: null
+    supersedes: null
+    superseded_by: null
+    id_source: header
+
+  # --------------------------------------------------------------- memos
+  - doc_id: MEMO-2026-06
+    file: MEMO-2026-06_Draft_Auto_Credit_Pilot_ARCHIVED.md
+    title: "INTERNAL DRAFT MEMO: Auto-Credit Fast-Track Proposal"
+    version: null
+    status: ARCHIVED                   # header: "ARCHIVED / REJECTED BY FINANCE & LEGAL - DO NOT IMPLEMENT"
+    status_basis: header
+    citable: false
+    date: 2026-06-12
+    date_kind: memo
+    owner: null
+    supersedes: null
+    superseded_by: SOP-03              # body: SOP-03 v4.0 holds the binding authority matrix
+    id_source: filename
+
+  - doc_id: MEMO-2026-08
+    file: MEMO-2026-08_Legal_Freeze_Lot_NB-4419.md
+    title: "URGENT LEGAL & QA DIRECTIVE: Lot NB-4419 Freeze + Phishing Warning"
+    version: null
+    status: CURRENT
+    status_basis: inferred
+    citable: true
+    date: 2026-11-27
+    date_kind: memo
+    owner: Legal & Global Quality Assurance
+    supersedes: null
+    superseded_by: null
+    id_source: header
+
+  - doc_id: MEMO-2026-10
+    file: MEMO-2026-10_Internal_Terminology_Confusion_Audit.md
+    title: "Internal Ops Audit: Cross-Department Terminology Clashes"
+    version: null
+    status: CURRENT
+    status_basis: inferred
+    citable: true
+    date: 2026-10-18
+    date_kind: memo
+    owner: Vikram Nair (Operations Analytics), to Meera Krishnan (VP Ops)
+    supersedes: null
+    superseded_by: null
+    id_source: header
+
+  - doc_id: MEMO-2026-11
+    file: MEMO-2026-11_Q4_Ops_SLA_and_Escalation_Reminder.md
+    title: "Q4 Operations SLA & Coverage Reminder"
+    version: null
+    status: CURRENT
+    status_basis: inferred
+    citable: true
+    date: 2026-11-29
+    date_kind: memo
+    owner: Meera Krishnan (VP Operations)
+    supersedes: null
+    superseded_by: null
+    id_source: header
+
+  # ------------------------------------------------------ reference docs
+  - doc_id: CUSTOMER_CONTRACT_SPECIAL_CLAUSES
+    file: CUSTOMER_CONTRACT_SPECIAL_CLAUSES.md
+    title: "Customer Master Service Agreements (MSA): Special Clauses"
+    version: null
+    status: CURRENT
+    status_basis: inferred
+    citable: true
+    date: 2026-11-10
+    date_kind: last_updated
+    owner: null
+    supersedes: null
+    superseded_by: null
+    id_source: filename
+
+  - doc_id: PRODUCT_STABILITY_HANDBOOK
+    file: PRODUCT_STABILITY_HANDBOOK.md
+    title: "Northstar Product Stability Handbook (2026 Edition)"
+    version: null
+    status: CURRENT
+    status_basis: inferred
+    citable: true
+    date: 2026-09-01
+    date_kind: effective            # header: "Aligned with SOP-01 v3.2"
+    owner: null
+    supersedes: null
+    superseded_by: null
+    id_source: filename
