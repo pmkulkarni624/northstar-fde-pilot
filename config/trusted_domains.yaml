@@ -1,0 +1,38 @@
+# Sender domains trusted per account. A ticket is origin "customer" only when
+# its sender domain is listed for the ticket's OWN account. Anything else is
+# "external_untrusted" and can never supply an approver or a key value.
+# internal_domains is an assumption (client question Q29).
+internal_domains: [northstar-bio.com]
+accounts:
+  ACC-001: [apollo-medgroup.in]
+  ACC-002: [stjude.org]
+  ACC-003: [charite.de]
+  ACC-004: [pnwoncology.org]
+  ACC-005: [fortis.in]
+  ACC-006: [rheinmain-pharma.de]
+  ACC-007: [midwestlabs.com]
+  ACC-009: [stjude-oncology-wing.org]
+  ACC-010: [stjude-nashville.org]
+  ACC-011: [apollo-blr.in]
+  ACC-012: [apollo-hyd.in]
+  ACC-013: [apollo-proton.in]
+  ACC-014: [charite-virchow.de]
+  ACC-016: [pnw-tacoma.org]
+  ACC-017: [fortismulund.in]
+  ACC-018: [fortis-blr.in]
+  ACC-019: [rheinmain-pharma.de]
+  ACC-020: [beaconhill-immuno.org]
+  ACC-021: [alpine-bio.ch]
+  ACC-022: [apexbiolabs.in]
+  ACC-023: [harborview-supply.com]
+  ACC-024: [nordic-coldmed.se]
+  ACC-025: [kaveriheart.in]
+  ACC-026: [lonestar-infusion.com]
+  ACC-028: [deccan-sec.in]
+  ACC-029: [bayareagene.org]
+  ACC-030: [amsterdam-umc.nl]
+  ACC-031: [manipal-clinical.in]
+  ACC-032: [tristatesurgical.com]
+  ACC-034: [sahyadri-pune.in]
+  ACC-035: [greatlakes-med.org]
+  # ACC-015 (TKT-1016's account) has no trusted domain on purpose.
