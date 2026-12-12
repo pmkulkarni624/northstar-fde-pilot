@@ -804,6 +804,136 @@ def check(tool_name: Any, args: Any = None, context: Any = None, con=None, facts
 validate_action = check  # the design doc's name for the same entry point
 
 
+# ================================================================ escalation as a query (Step 5.7)
+
+ROLE_ALIASES = {
+    "ops lead": "Ops_Team_Lead", "ops_lead": "Ops_Team_Lead", "ops_team_lead": "Ops_Team_Lead",
+    "qp": "QA_Qualified_Person", "qa_qualified_person": "QA_Qualified_Person", "qualified person": "QA_Qualified_Person",
+    "finance controller": "Finance_Controller", "finance_controller": "Finance_Controller",
+    "vp operations": "VP_Operations", "vp_operations": "VP_Operations", "vp ops": "VP_Operations",
+    "tier1": "Tier1_Support_Agent", "tier1_support_agent": "Tier1_Support_Agent",
+    "compliance": "Compliance_Officer", "compliance_officer": "Compliance_Officer",
+    "credit": "CREDIT",   # route a credit by its amount (SOP-03 §1)
+}
+REGIONS = ("US", "EU", "IN")
+GLOBAL_ROLES = ("VP_Operations", "Compliance_Officer")   # not tied to one region
+# No EU Finance Controller exists (open question Q32): EU credits use the US controller until it is settled.
+FINANCE_REGION_FALLBACK = {"EU": "US"}
+# Named fallbacks when nobody qualifies (docs/guardrails_observability.md §5a, proposed; owners confirm, Q36).
+# The caller turns NoApproverError into an escalation to this person. Never "any manager".
+FALLBACK = {"CREDIT": ("OPS_LEAD", "STF-113"), "Ops_Team_Lead": ("OPS_LEAD", "STF-113"),
+            "Tier1_Support_Agent": ("OPS_LEAD", "STF-113"), "Finance_Controller": ("FINANCE", "STF-113"),
+            "VP_Operations": ("COMPLIANCE", "STF-114"), "QA_Qualified_Person": ("QA", "STF-109"),
+            "Compliance_Officer": ("COMPLIANCE", "STF-114")}
+
+
+class NoApproverError(Exception):
+    """Nobody ACTIVE holds the role, region and authority needed. Escalate to `escalate_to` instead."""
+
+    code = "NO_APPROVER"
+
+    def __init__(self, role: str, region: str, amount_usd: Decimal, escalate_to: dict):
+        self.role, self.region, self.amount_usd, self.escalate_to = role, region, amount_usd, escalate_to
+        super().__init__(f"no ACTIVE {role} in {region} with authority for {amount_usd} USD; escalate to "
+                         f"{escalate_to['queue']} / {escalate_to['staff_id']}")
+
+    def as_error(self) -> dict:
+        return {"ok": False, "code": self.code, "message": str(self), "retryable": False, "escalate_to": self.escalate_to}
+
+
+def _person(st) -> dict:
+    return {"staff_id": st.staff_id, "full_name": st.full_name, "role": st.role,
+            "region": region_of_hub(st.primary_hub), "max_credit_approval_usd": st.max_credit_approval_usd}
+
+
+def _fallback(role: str, region: str, amount: Decimal, staff: list) -> NoApproverError:
+    queue, sid = FALLBACK.get(role, ("COMPLIANCE", "STF-114"))
+    named = next((s for s in staff if s.staff_id == sid), None)
+    if not (named and named.availability_status == "ACTIVE"):   # the fallback must be ACTIVE too
+        queue, sid = "COMPLIANCE", "STF-114"
+    return NoApproverError(role, region, amount, {"queue": queue, "staff_id": sid})
+
+
+def _qualified(staff: list, role: str, region: Optional[str], amount: Decimal) -> list[dict]:
+    out = []
+    for st in staff:
+        if st.role != role or st.availability_status != "ACTIVE":
+            continue
+        if role not in GLOBAL_ROLES and region_of_hub(st.primary_hub) != region:
+            continue
+        if role in ("Tier1_Support_Agent", "Ops_Team_Lead", "Finance_Controller", "VP_Operations") \
+                and D(st.max_credit_approval_usd) < amount:
+            continue
+        out.append(_person(st))
+    return sorted(out, key=lambda p: p["staff_id"])
+
+
+def find_approver(role: str, region: str, amount_usd: Any = 0, *, con=None, staff: Optional[list] = None) -> list[dict]:
+    """Who may approve this? Reads staff_authority; returns only ACTIVE staff with enough authority.
+
+    role: a staff role ("Ops_Team_Lead", "QA_Qualified_Person", ...), an alias ("Ops Lead", "QP"), or
+    "credit", which routes by amount (SOP-03 §1): up to $2,500 a Tier-1 agent of the region, up to
+    $15,000 the regional Ops Lead, above $15,000 a Finance Controller plus the VP Operations.
+    Raises NoApproverError (carrying the named fallback to escalate to) when nobody qualifies.
+    """
+    key = role.strip().lower() if isinstance(role, str) else ""
+    role = ROLE_ALIASES.get(key) or (role if isinstance(role, str) and role in {*ROLE_ALIASES.values(), *FALLBACK} else None)
+    if role is None:
+        raise ValueError(f"unknown role {role!r}")
+    if region not in REGIONS:
+        raise ValueError(f"unknown region {region!r}; use one of {REGIONS}")
+    if isinstance(amount_usd, bool) or not isinstance(amount_usd, (int, float, str, Decimal)) or not _NUM_RE.match(str(amount_usd)):
+        raise ValueError(f"amount_usd must be a non-negative number, got {amount_usd!r}")
+    amount = D(amount_usd)
+    if amount < 0:
+        raise ValueError("amount_usd must not be negative")
+    if staff is not None:
+        people = staff
+    else:
+        own = con is None
+        c = con or data.connect()
+        try:
+            people = data.all_rows(data.Staff, c)
+        finally:
+            if own:
+                c.close()
+    if role == "CREDIT":
+        role = ("Tier1_Support_Agent" if amount <= CREDIT_TIER1_MAX
+                else "Ops_Team_Lead" if amount <= CREDIT_OPSLEAD_MAX else "Finance_Controller")
+    if role == "Finance_Controller" and amount > CREDIT_OPSLEAD_MAX:
+        fc = _qualified(people, "Finance_Controller", FINANCE_REGION_FALLBACK.get(region, region), amount)
+        vp = _qualified(people, "VP_Operations", None, amount)
+        if not fc or not vp:
+            raise _fallback("CREDIT", region, amount, people)
+        return fc + vp
+    found = _qualified(people, role, FINANCE_REGION_FALLBACK.get(region, region) if role == "Finance_Controller" else region, amount)
+    if not found:
+        raise _fallback(role, region, amount, people)
+    return found
+
+
 def _requires_approval(a: Action, f: Facts) -> list:
-    """Who must approve this action; filled in by find_approver (Step 5.7)."""
-    return []
+    """Who must approve this action, as {role, staff_ids}; empty when the signed-in agent may confirm it."""
+    s, acc, *_ = _ctx(f, a.one("forShipment"))
+    if not (s and acc):
+        return []
+    if a.cls == "CreditProposal":
+        tot = a.ledger_total()
+        if tot is None or tot <= CREDIT_TIER1_MAX:
+            return []
+        roles = ("Finance_Controller", "VP_Operations") if tot > CREDIT_OPSLEAD_MAX else ("Ops_Team_Lead",)
+    elif a.cls == "ReplacementProposal":
+        val = _replacement_value(a, f)
+        if val is None or val <= REPLACEMENT_OPSLEAD_ABOVE:
+            return []
+        roles, tot = ("Ops_Team_Lead",), val
+    else:
+        return []
+    out = []
+    for role in roles:
+        try:
+            ids = [p["staff_id"] for p in find_approver(role, acc.jurisdiction, tot, con=f.con) if p["role"] == role]
+            out.append({"role": role, "staff_ids": ids})
+        except NoApproverError as e:
+            out.append({"role": role, "staff_ids": [], "escalate_to": e.escalate_to})
+    return out
