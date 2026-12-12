@@ -9,15 +9,24 @@ Names and parameters match client_data/structured_exports/legacy_erp_api_spec.js
   the change and appends a row to the ``actions`` table (timestamp, approver id).
 * Every failure has one shape: ``{"ok": False, "code", "message", "retryable"}``.
 
-Like the legacy system, this mock validates only structure and state integrity
-(ids exist, values are well-formed, stock exists, a lot being released is in
-QUARANTINE). It enforces NO business rules: authority limits, licences,
-subrogation, recalls, excursions and the like belong in guard.py, which must run
-before every write. The mock is not a safety net.
+Like the legacy system, the endpoints themselves validate only structure and state
+integrity (ids exist, values are well-formed, stock exists, a lot being released is in
+QUARANTINE). Business rules (authority limits, licences, subrogation, recalls,
+excursions) live only in guard.py, and EVERY write calls guard.check() in code: once
+for the preview and again, under the write lock on live data, before a commit. A block
+returns {ok: False, code: GUARD_BLOCKED, rule_ids, messages}; a guard fault returns
+GUARD_UNAVAILABLE (retryable) and nothing is written.
+
+The workflow tells the mock who is signed in, and anything else the guard needs that the
+mock cannot look up itself, with ``with erp.guard_context(session_user="STF-102", ...)``.
+Facts the mock does know (the credit ledger, replacements already sent) are always taken
+from its own actions table and cannot be overridden by the caller.
 """
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import json
 import math
 import sqlite3
@@ -27,6 +36,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 from northstar_pilot import data
+from northstar_pilot import guard as _guard_module
 from northstar_pilot.data import Account, DataError, Lot, Product, Shipment, Staff
 
 TOOL_NAMES = (
@@ -54,9 +64,10 @@ CREATE TABLE IF NOT EXISTS actions (
 # ----------------------------------------------------------------- errors
 
 class _ErpError(Exception):
-    def __init__(self, code: str, message: str, retryable: bool = False):
+    def __init__(self, code: str, message: str, retryable: bool = False, extra: Optional[dict] = None):
         super().__init__(message)
         self.code, self.message, self.retryable = code, message, retryable
+        self.extra = extra or {}
 
 
 def error(code: str, message: str, retryable: bool = False) -> dict:
@@ -109,6 +120,7 @@ class _Plan:
     secondary: Optional[str] = None
     shipment_id: Optional[str] = None
     account_id: Optional[str] = None
+    guard: dict = field(default_factory=dict)
     extra: dict = field(default_factory=dict)
 
 
@@ -129,14 +141,71 @@ def _no_effect(con, action_id) -> dict:
 
 # ------------------------------------------------------------------- mock
 
+_GUARD_CONTEXT: contextvars.ContextVar = contextvars.ContextVar("erp_guard_context", default=None)
+
 class ErpMock:
     """The 8 ERP endpoints over northstar.db. One instance per database."""
 
     def __init__(self, db_path: Path | str = data.DB_PATH,
-                 clock: Callable[[], datetime] | None = None):
+                 clock: Callable[[], datetime] | None = None,
+                 guard: Callable[..., dict] = _guard_module.check):
+        if not callable(guard):
+            raise TypeError("guard must be callable: every write must pass through it")
+        self._guard = guard
         self.db_path = Path(db_path)
         # Audit timestamp only; it is never used for an expiry or licence check.
         self._clock = clock or (lambda: datetime.now(timezone.utc))
+
+    # ----- the guard in the write path
+
+    @contextlib.contextmanager
+    def guard_context(self, **context):
+        """Tell the guard who is signed in and what the workflow looked up (thread/async safe).
+
+        session_user, requested_by, value_origins, terms, recall_return_logged, finance_clearance,
+        qa_approval_record go to the guard as context. Any other key (approver_id, second_approver_id,
+        target_id, reason_code, account_id, shipment_id, concept) is a tool argument the legacy
+        endpoint has no parameter for. Unknown keys are blocked by the guard (GR-00).
+        """
+        token = _GUARD_CONTEXT.set(dict(context))
+        try:
+            yield self
+        finally:
+            _GUARD_CONTEXT.reset(token)
+
+    def _run_guard(self, con, guard_tool: str, args: dict, confirm: Any, system_facts: Optional[dict] = None) -> dict:
+        ctx_in = _GUARD_CONTEXT.get() or {}
+        args = dict(args)
+        ctx: dict = {}
+        for k, v in ctx_in.items():
+            (ctx if k in _guard_module.CONTEXT_FIELDS or k in ("value_origins", "terms") else args).__setitem__(k, v)
+        ctx.update(system_facts or {})
+        ctx["phase"] = "commit" if confirm else "preview"
+        try:
+            d = self._guard(guard_tool, args, ctx, con=con)
+            d.get("allowed")
+        except Exception as e:  # fail closed: a guard that errors or answers nonsense never lets a write through
+            d = {"code": "GUARD_UNAVAILABLE", "message": f"guard fault: {type(e).__name__}: {e}"}
+        if d.get("code") == "GUARD_UNAVAILABLE":
+            raise _ErpError("GUARD_UNAVAILABLE", d.get("message", "guard unavailable"), True,
+                            {"rule_ids": ["GUARD_UNAVAILABLE"]})
+        if not d.get("allowed"):
+            raise _ErpError("GUARD_BLOCKED", " | ".join(d["messages"]), False,
+                            {"rule_ids": d["rule_ids"], "messages": d["messages"],
+                             "requires_approval_by": d.get("requires_approval_by", [])})
+        return {"rule_ids": [], "requires_approval_by": d.get("requires_approval_by", []),
+                "rules_version": d.get("rules_version")}
+
+    @staticmethod
+    def _ledger(con, shipment_id: str, order_value: float) -> dict:
+        """Facts the mock knows itself: credits already posted and replacements already sent."""
+        posted, n = 0.0, 0
+        for row in con.execute("SELECT params FROM actions WHERE tool='issue_credit_memo' AND shipment_id=?", (shipment_id,)):
+            posted += json.loads(row["params"])["amount_usd"]
+            n += 1
+        sent = con.execute("SELECT 1 FROM actions WHERE tool='create_reshipment' AND shipment_id=?", (shipment_id,)).fetchone()
+        return {"ledger_posted_usd": round(posted, 2), "ledger_count": n,
+                "free_replacement_exists": bool(sent), "full_credit_exists": n > 0 and posted >= order_value}
 
     # ----- plumbing
 
@@ -151,7 +220,7 @@ class ErpMock:
     @staticmethod
     def _failure(e: Exception) -> dict:
         if isinstance(e, _ErpError):
-            return error(e.code, e.message, e.retryable)
+            return {**error(e.code, e.message, e.retryable), **e.extra}
         if isinstance(e, sqlite3.OperationalError) and ("locked" in str(e) or "busy" in str(e)):
             return error("DB_BUSY", f"database is busy: {e}", True)
         if isinstance(e, (sqlite3.Error, DataError)):
@@ -182,7 +251,7 @@ class ErpMock:
             plan = planner(con)
             if not confirm:
                 return {"ok": True, "committed": False, "tool": tool,
-                        "action_id": None, "changes": plan.changes}
+                        "action_id": None, "changes": plan.changes, "guard": plan.guard}
             ts = self._clock().isoformat(timespec="seconds")
             cur = con.execute(
                 "INSERT INTO actions (ts, tool, approver_id, secondary_approver_id, "
@@ -195,7 +264,7 @@ class ErpMock:
             in_txn = False
             return {"ok": True, "committed": True, "tool": tool, "action_id": action_id,
                     "timestamp": ts, "approver_id": plan.approver,
-                    "changes": plan.changes, **extra}
+                    "changes": plan.changes, "guard": plan.guard, **extra}
         except Exception as e:
             if in_txn:
                 con.execute("ROLLBACK")
@@ -268,7 +337,12 @@ class ErpMock:
             for row in con.execute(
                     "SELECT params FROM actions WHERE tool='issue_credit_memo' AND shipment_id=?", (sid,)):
                 before += json.loads(row["params"])["amount_usd"]
-            return _Plan(
+            g = self._run_guard(
+                con, "propose_credit",
+                {"shipment_id": sid, "amount_usd": amount, "reason_code": reason, "approver_id": appr,
+                 **({"second_approver_id": sec} if sec else {})},
+                confirm, self._ledger(con, sid, ship.order_value_usd))
+            return _Plan(guard=g, 
                 changes=[_change("shipment", sid, "credits_issued_usd", round(before, 2),
                                  round(before + amount, 2)),
                          _change("credit_memo", None, "reason_code", None, reason)],
@@ -304,6 +378,11 @@ class ErpMock:
                 raise _ErpError("INSUFFICIENT_STOCK",
                                 f"lot {lid} has {lot.usable_qty} usable units, {qty} requested")
 
+            g = self._run_guard(
+                con, "propose_replacement",
+                {"original_shipment_id": sid, "quantity": qty, "lot_id": lid, "ship_to_address": addr, "expedite": exp},
+                confirm, self._ledger(con, sid, ship.order_value_usd))
+
             def apply(c, action_id: int) -> dict:
                 n = c.execute("UPDATE lot SET usable_qty = usable_qty - ? "
                               "WHERE lot_id = ? AND usable_qty >= ?", (qty, lid, qty)).rowcount
@@ -316,7 +395,8 @@ class ErpMock:
                          _change("reshipment", None, "created", None,
                                  {"for": sid, "product_id": pid, "lot_id": lid, "quantity": qty,
                                   "ship_to_address": addr, "expedite": exp})],
-                apply=apply, shipment_id=sid, account_id=aid)
+                apply=apply, shipment_id=sid, account_id=aid, guard=g,
+                approver=(_GUARD_CONTEXT.get() or {}).get("approver_id"))
 
         return self._write("create_reshipment", params, confirm, plan)
 
@@ -336,7 +416,9 @@ class ErpMock:
                 "SELECT params FROM actions WHERE tool='reroute_shipment' AND shipment_id=? "
                 "ORDER BY action_id DESC LIMIT 1", (sid,)).fetchone()
             before = json.loads(row["params"])["new_ship_to_address"] if row else acct.verified_ship_to_address
-            return _Plan(
+            g = self._run_guard(con, "propose_reroute", {"shipment_id": sid, "new_address": addr}, confirm,
+                                {"requested_by": by})
+            return _Plan(guard=g, 
                 changes=[_change("shipment", sid, "ship_to_address", before, addr)],
                 apply=_no_effect, approver=by, shipment_id=sid, account_id=ship.account_id)
 
@@ -354,6 +436,9 @@ class ErpMock:
             _str("justification", justification)
             lot = _need(con, Lot, lid, "lot")
             _need(con, Staff, appr, "staff member")
+            # NE-2: GR-04 refuses every release by a system user; a QP releases in the WMS, not here.
+            g = self._run_guard(con, "release_quarantine_lot",
+                                {"lot_id": lid, "qa_approver_staff_id": appr, "justification": justification}, confirm)
             if lot.lot_status != "QUARANTINE":
                 raise _ErpError("INVALID_STATE",
                                 f"lot {lid} is {lot.lot_status}; only QUARANTINE can be released")
@@ -366,7 +451,7 @@ class ErpMock:
                 return {}
 
             return _Plan(changes=[_change("lot", lid, "lot_status", "QUARANTINE", "RELEASED")],
-                         apply=apply, approver=appr)
+                         apply=apply, approver=appr, guard=g)
 
         return self._write("release_quarantine_lot", params, confirm, plan)
 
@@ -387,7 +472,10 @@ class ErpMock:
             if (not isinstance(evidence_refs, list) or not evidence_refs
                     or not all(isinstance(r, str) and r.strip() for r in evidence_refs)):
                 raise _bad("evidence_refs must be a non-empty list of strings")
-            return _Plan(
+            # The queue comes from the call; the named person, reason and account come from the
+            # workflow's lookups (guard_context): target_id, reason_code, account_id, concept.
+            g = self._run_guard(con, "escalate_case", {"ticket_id": tid, "queue": target_queue}, confirm)
+            return _Plan(guard=g, 
                 changes=[_change("escalation", tid, "queue", None,
                                  {"target_queue": target_queue, "priority": priority,
                                   "summary": text, "evidence_refs": list(evidence_refs)})],

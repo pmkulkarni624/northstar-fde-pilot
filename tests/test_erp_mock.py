@@ -1,4 +1,8 @@
-"""Tests for the ERP mock: spec match, reads, preview/commit, and the error shape."""
+"""Tests for the ERP mock endpoints: spec match, reads, preview/commit, and the error shape.
+
+These test the legacy endpoint behaviour on its own, so the mock here gets an allow-all guard.
+The real guard wired into every write is tested in tests/test_erp_guard.py.
+"""
 import inspect
 import json
 import sqlite3
@@ -13,11 +17,16 @@ from northstar_pilot.erp_mock import ErpMock, TOOL_NAMES
 FIXED = datetime(2026, 12, 1, 9, 30, tzinfo=timezone.utc)
 
 
+def allow_all(tool, args, context=None, con=None):
+    """Stand-in guard for endpoint-only tests: never blocks."""
+    return {"allowed": True, "rule_ids": [], "messages": [], "requires_approval_by": [], "rules_version": "test"}
+
+
 @pytest.fixture()
 def erp(tmp_path):
     db = tmp_path / "northstar.db"
     data.load_all(db)
-    mock = ErpMock(db, clock=lambda: FIXED)
+    mock = ErpMock(db, clock=lambda: FIXED, guard=allow_all)
     mock.actions()  # create the (empty) actions table up front
     return mock
 
@@ -207,12 +216,9 @@ def test_locked_database_is_retryable(erp):
 
 # ----------------------------------------- the mock is not the policy layer
 
-def test_mock_enforces_no_business_rules(erp):
-    """Authority, licence, subrogation and recall rules live in guard.py, not here.
-
-    SHP-9004 has an open subrogation claim and a $22,000 credit is far over a
-    Tier-1 limit; the mock still previews it. guard.py must block it first.
-    """
+def test_endpoints_alone_enforce_no_business_rules(erp):
+    """The endpoint code has no policy in it. SHP-9004 has an open claim and a $22,000 credit is far over a
+    Tier-1 limit; with an allow-all guard it previews. The real guard blocks it (tests/test_erp_guard.py)."""
     r = erp.issue_credit_memo("SHP-9004", "ACC-004", 22000, "WRITE_OFF", "STF-102")
     assert r["ok"] is True and r["committed"] is False
 
