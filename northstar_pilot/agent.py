@@ -6,8 +6,10 @@ writes (draft). No policy rule lives in this file: rules are in guard.py and exc
 
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
+from pathlib import Path
 from typing import Any, Optional
 
 from . import data, excursion, glossary, guard, policies
@@ -309,3 +311,139 @@ def _try_write(ticket: Ticket, cls: Classification, ev: dict, erp: ErpMock, con)
             continue
         return out
     return out
+
+
+# ================================================================ act
+
+class ApprovalStore:
+    """Previews waiting for a person to click approve. In memory; optionally mirrored to a JSON file."""
+
+    def __init__(self, path: Optional[Path] = None):
+        self.path = Path(path) if path else None
+        self._items: dict[str, dict] = {}
+        if self.path and self.path.exists():
+            try:
+                self._items = json.loads(self.path.read_text())
+            except (OSError, ValueError):
+                self._items = {}
+
+    def _save(self) -> None:
+        if self.path:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.write_text(json.dumps(self._items, indent=2, sort_keys=True, default=str))
+
+    def add(self, ticket_id: str, record: dict) -> None:
+        self._items[ticket_id] = {**record, "status": "PENDING"}
+        self._save()
+
+    def get(self, ticket_id: str) -> Optional[dict]:
+        return self._items.get(ticket_id)
+
+    def update(self, ticket_id: str, **fields) -> None:
+        self._items[ticket_id].update(fields)
+        self._save()
+
+    def pending(self) -> list[str]:
+        return [k for k, v in self._items.items() if v["status"] == "PENDING"]
+
+
+def session_user_for(region: Optional[str], con=None) -> Optional[str]:
+    """The signed-in desk agent for a region (a lookup in staff_authority), or None."""
+    try:
+        return guard.find_approver("tier1", region or "US", 0, con=con)[0]["staff_id"]
+    except Exception:
+        return None
+
+
+def _erp_call(call: dict, ev: dict, approver: str) -> tuple[str, dict]:
+    ship, acc = ev["shipment"], ev["account"]
+    a = call["args"]
+    if call["tool"] == "propose_credit":
+        return "issue_credit_memo", {"shipment_id": a["shipment_id"], "account_id": acc["account_id"],
+                                     "amount_usd": a["amount_usd"], "reason_code": a["reason_code"],
+                                     "approver_staff_id": approver}
+    if call["tool"] == "propose_replacement":
+        return "create_reshipment", {"original_shipment_id": a["original_shipment_id"], "account_id": acc["account_id"],
+                                     "product_id": ship["product_id"], "lot_id": a["lot_id"], "quantity": a["quantity"],
+                                     "ship_to_address": a["ship_to_address"], "expedite": a["expedite"]}
+    raise ValueError(f"no ERP write for {call['tool']}")
+
+
+def _escalation_summary(ticket: Ticket, d: dict) -> str:
+    parts = [f"{ticket.ticket_id}: {d['intent']} on {(d.get('call') or {}).get('args', {}).get('shipment_id') or ticket.shipment_id or 'no shipment'}",
+             "reasons: " + ", ".join(d["situations"] or ["none"])]
+    if d["verdict"]:
+        parts.append(f"excursion verdict {d['verdict']}")
+    if d["guard"] and d["guard"].get("messages"):
+        parts.append("guard: " + " | ".join(d["guard"]["messages"])[:600])
+    parts.extend(d["notes"])
+    return "; ".join(parts)[:1500]
+
+
+def act(decision: dict, ticket: Ticket, ev: dict, erp: ErpMock, store: ApprovalStore,
+        trace: Optional[Trace] = None, session_user: Optional[str] = None) -> dict:
+    """ANSWER and OUT_OF_SCOPE write nothing. PREVIEW_WRITE stores a preview and waits for a person.
+    BLOCK_AND_ESCALATE files one escalation per named target (escalate_ticket, via the guard)."""
+    trace = trace or Trace(ticket.ticket_id)
+    res: dict = {"outcome": decision["outcome"], "previews": [], "escalations": [], "errors": []}
+    with trace.span("act", outcome=decision["outcome"]) as sp:
+        if decision["outcome"] in ("ANSWER", "OUT_OF_SCOPE"):
+            pass
+        elif decision["outcome"] == "PREVIEW_WRITE":
+            req = (decision["guard"] or {}).get("requires_approval_by") or []
+            prospective = next((s for r in req for s in r["staff_ids"]), None) or session_user
+            if not prospective:
+                res["errors"].append({"ok": False, "code": "NO_APPROVER", "message": "nobody can approve this preview", "retryable": False})
+            else:
+                tool, args = _erp_call(decision["call"], ev, prospective)
+                with erp.guard_context(session_user=session_user, ticket_id=ticket.ticket_id):
+                    pv = getattr(erp, tool)(**args, confirm=False)
+                res["previews"].append(pv)
+                if pv.get("ok"):
+                    store.add(ticket.ticket_id, {"ticket_id": ticket.ticket_id, "tool": tool, "args": args,
+                                                 "preview": pv, "requires_approval_by": req})
+                else:
+                    res["errors"].append(pv)
+        else:
+            refs = [r for r in [ticket.shipment_id, (ev.get("lot") or {}).get("lot_id"),
+                                f"excursion:{decision['verdict']}" if decision["verdict"] else None,
+                                *decision.get("policy_refs", [])] if r] or [ticket.ticket_id]
+            account_id = (ev.get("account") or {}).get("account_id") or ticket.account_id
+            for tgt in decision["targets"]:
+                ctx = {"session_user": session_user, "target_id": tgt["staff_id"],
+                       "reason_code": (decision["situations"] or ["ESCALATED"])[0], "account_id": account_id}
+                if ticket.shipment_id:
+                    ctx["shipment_id"] = ticket.shipment_id
+                with erp.guard_context(**{k: v for k, v in ctx.items() if v}):
+                    r = erp.escalate_ticket(ticket.ticket_id, tgt["queue"], (decision["plan"] or {}).get("priority", "NORMAL"),
+                                            _escalation_summary(ticket, decision), refs, confirm=True)
+                (res["escalations"] if r.get("ok") else res["errors"]).append({**r, "target": tgt["staff_id"]})
+            if not decision["targets"]:
+                res["errors"].append({"ok": False, "code": "NO_TARGET", "retryable": False,
+                                      "message": "a blocked case has nobody to escalate to; a person must pick it up"})
+        sp.update({"previews": len(res["previews"]), "escalations": len(res["escalations"]), "errors": res["errors"]})
+    res["ok"] = not res["errors"]
+    return res
+
+
+def approve(ticket_id: str, approver_id: str, erp: ErpMock, store: ApprovalStore,
+            second_approver_id: Optional[str] = None, trace: Optional[Trace] = None) -> dict:
+    """A person clicked approve. The ERP runs the guard again at commit; a block leaves the preview pending."""
+    trace = trace or Trace(ticket_id)
+    item = store.get(ticket_id)
+    if item is None or item["status"] != "PENDING":
+        return _error("NOT_PENDING", f"{ticket_id} has no pending preview to approve")
+    with trace.span("approve", approver_id=approver_id, tool=item["tool"]) as sp:
+        args = dict(item["args"])
+        if "approver_staff_id" in args:
+            args["approver_staff_id"] = approver_id
+            if second_approver_id:
+                args["secondary_approver_staff_id"] = second_approver_id
+        with erp.guard_context(session_user=approver_id, ticket_id=ticket_id):
+            r = getattr(erp, item["tool"])(**args, confirm=True)
+        sp["result"] = {k: r.get(k) for k in ("ok", "committed", "code", "rule_ids", "action_id")}
+        if r.get("ok") and r.get("committed"):
+            store.update(ticket_id, status="COMMITTED", approver_id=approver_id, action_id=r["action_id"])
+        else:
+            store.update(ticket_id, last_error=r)
+    return r
