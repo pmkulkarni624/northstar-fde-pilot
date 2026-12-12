@@ -1,8 +1,29 @@
+# OS / Editor
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Secrets & Deployment
 .env
 .env.*
-__pycache__/
-*.pyc
+!.env.example
+.vercel
+
+# Python
 .venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Node / Web
 node_modules/
-.vscode/
+dist/
+build/
+
+# Local databases / runtime artifacts
+*.db
+*.sqlite
+*.sqlite3
