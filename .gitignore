@@ -27,3 +27,6 @@ build/
 *.db
 *.sqlite
 *.sqlite3
+
+# Per-ticket traces (generated)
+traces/
