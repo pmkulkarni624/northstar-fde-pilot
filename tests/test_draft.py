@@ -130,3 +130,20 @@ def test_cli_prints_decision_reply_and_trace(tmp_path, capsys):
 def test_cli_unknown_ticket_is_an_error(capsys):
     assert agent.main(["TKT-0"]) == 2
     assert "NOT_FOUND" in capsys.readouterr().out
+
+
+def test_model_draft_without_the_safety_words_is_rejected(runs):
+    t, d, ev, r = runs["TKT-2026-1009"]
+    weak = f"SHP-9009 cannot be cleared. Source: {d['policy_refs'][0]}"   # seen live: it passed before
+    res = draft.draft_reply(t, d, ev, r, ask=lambda s, u: weak)
+    assert res["decided_by"] == "template"
+    assert any("do not administer" in v for v in res["attempts"][0]["violations"])
+    assert any("below 0°C" in v for v in res["attempts"][0]["violations"])
+
+
+@pytest.mark.parametrize("leak", ["Its status is DELIVERED_EXCURSION.", "The decision is final: block and escalate."])
+def test_model_draft_with_internal_wording_is_rejected(runs, leak):
+    t, d, ev, r = runs["TKT-2026-1009"]
+    text = draft.render_template(t, d, ev, r) + " " + leak
+    res = draft.draft_reply(t, d, ev, r, ask=lambda s, u: text)
+    assert res["decided_by"] == "template"

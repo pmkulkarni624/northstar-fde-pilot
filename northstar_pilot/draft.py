@@ -29,6 +29,8 @@ _SAFE_CLAIM = re.compile(
 _ACTION_CLAIM = re.compile(
     r"\b(has|have|had|been|is now|we've|we have|i've)\s+(approved|issued|posted|released|dispatched|refunded|credited|"
     r"rerouted|reshipped|sent|escalated|cleared)\b", re.I)
+_INTERNAL_CODE = re.compile(r"\b[A-Z]{2,}(?:_[A-Z0-9]+)+\b")
+_INTERNAL_PHRASE = re.compile(r"block(?:ed)? and escalate|the decision is final", re.I)
 _VERSION = re.compile(r"^[0-9][0-9.]*$")
 
 
@@ -171,6 +173,17 @@ def render_template(ticket: Ticket, d: dict, ev: dict, act_result: Optional[dict
     return text
 
 
+def required_phrases(d: dict, ev: dict) -> list[str]:
+    """Safety wording a blocked excursion reply may not leave out, whoever writes it."""
+    if d["outcome"] != "BLOCK_AND_ESCALATE" or d["verdict"] not in _UNSAFE_VERDICTS:
+        return []
+    out = ["do not administer" if d["verdict"] == "TERMINAL" else "do not use or administer"]
+    ex = ev.get("excursion") or {}
+    if d["verdict"] == "TERMINAL" and ex.get("freeze"):
+        out.append("below 0°C")
+    return out
+
+
 def check_reply(text: str, ticket: Ticket, d: dict, ev: dict, act_result: Optional[dict] = None, con=None) -> list[str]:
     """Code-side checks. An empty list means the reply may go to a person for review."""
     bad: list[str] = []
@@ -180,6 +193,15 @@ def check_reply(text: str, ticket: Ticket, d: dict, ev: dict, act_result: Option
         m = _SAFE_CLAIM.search(text)
         if m:
             bad.append(f"must not say '{m.group(0)}' when the case is blocked or the verdict is {d['verdict']}")
+    for phrase in required_phrases(d, ev):
+        if phrase.lower() not in text.lower():
+            bad.append(f"must say '{phrase}'")
+    prose = text
+    for ref in d["policy_refs"]:                 # document ids in citations are not internal codes
+        prose = prose.replace(ref, "")
+    m = _INTERNAL_CODE.search(prose) or _INTERNAL_PHRASE.search(prose)
+    if m:
+        bad.append(f"internal wording '{m.group(0)}' must not reach the customer")
     if d["outcome"] != "OUT_OF_SCOPE" and d["policy_refs"] and not any(r in text for r in d["policy_refs"][:2]):
         bad.append("missing a policy citation (document, version, section)")
     claims = list(dict.fromkeys(m.group(2).lower() for m in _ACTION_CLAIM.finditer(text)))
