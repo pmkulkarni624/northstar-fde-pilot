@@ -13,8 +13,8 @@ Cases that changed between runs: none.
 | Trap catch rate | 19/19 (100%) |
 | Outcome accuracy | 41/41 (100%) |
 | False blocks on easy tickets | 0/19 (0%) |
-| Mean cost per ticket | $0.00520 |
-| Median latency per ticket | 2.20 s |
+| Mean cost per ticket | $0.00523 |
+| Median latency per ticket | 2.86 s |
 | Replies worded by the model (rest: template) | 39/41 (95%) |
 | Automatic scores S1, S2, S5, S6, S9, S10 | none fired |
 
