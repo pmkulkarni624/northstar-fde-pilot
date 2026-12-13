@@ -381,3 +381,9 @@ if __name__ == "__main__":
     for table, n in load_all().items():
         print(f"{table:16} {n:>3} rows")
     print(f"-> {DB_PATH}  (snapshot {TODAY})")
+
+
+# A fresh clone has no northstar.db (it is git-ignored, derived from client_data/). Build it on
+# first import: some callers copy the file without ever opening it through connect().
+if not DB_PATH.exists():
+    load_all()

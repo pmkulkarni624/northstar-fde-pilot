@@ -1,6 +1,8 @@
 """Tests for northstar_pilot.data: loading, typing and the TODAY snapshot constant."""
 import re
 import shutil
+import subprocess
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -129,3 +131,14 @@ def test_missing_export_is_rejected(tmp_path):
 def test_connect_without_db_raises(tmp_path):
     with pytest.raises(DataError):
         data.connect(tmp_path / "missing.db")
+
+
+def test_a_fresh_checkout_builds_the_database_on_first_import(tmp_path):
+    root = data.ROOT
+    shutil.copytree(root / "northstar_pilot", tmp_path / "northstar_pilot", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(root / "client_data" / "structured_exports", tmp_path / "client_data" / "structured_exports")
+    assert not (tmp_path / "northstar.db").exists()
+    p = subprocess.run([sys.executable, "-c", "from northstar_pilot import data; print(data.ROOT)"],
+                       cwd=tmp_path, capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    assert (tmp_path / "northstar.db").exists()
