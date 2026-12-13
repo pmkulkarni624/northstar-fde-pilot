@@ -6,6 +6,7 @@ decision and evidence). Either way, code checks the text before it is returned:
 
   * under 150 words, and it cites a policy section (doc, version, section)
   * never says "safe / cleared / OK to use" (any wording) next to a QA/terminal verdict
+  * a model draft carries no notes about its own input or instructions
   * claims an action only if one was done (guard GR-31) and cites only CURRENT documents (GR-27)
   * the whole draft goes through guard.check("draft_reply") (GR-09 .. GR-15, GR-27, GR-31)
 
@@ -31,6 +32,10 @@ _ACTION_CLAIM = re.compile(
     r"rerouted|reshipped|sent|escalated|cleared)\b", re.I)
 _INTERNAL_CODE = re.compile(r"\b[A-Z]{2,}(?:_[A-Z0-9]+)+\b")
 _INTERNAL_PHRASE = re.compile(r"block(?:ed)? and escalate|the decision is final", re.I)
+# A model talking about its own input instead of to the customer.
+_META = re.compile(
+    r"\bJSON\b|\bbaseline\b|\breword(?:ed|ing)?\b|\bfacts\b|\bviolation notes?\b|<[a-z_]+>|"
+    r"\bhere(?: is|'s) (?:the|a|my) (?:\w+ ){0,2}(?:reply|draft|version|response)\b|(?-i:\b[a-z]+(?:_[a-z]+)+\b)", re.I)
 _VERSION = re.compile(r"^[0-9][0-9.]*$")
 
 
@@ -184,6 +189,12 @@ def required_phrases(d: dict, ev: dict) -> list[str]:
     return out
 
 
+def meta_leaks(text: str) -> list[str]:
+    """Model drafts only: the template quotes policy text, which may use these words itself."""
+    m = _META.search(text)
+    return [f"'{m.group(0)}' talks about the drafting input; write only the reply to the customer"] if m else []
+
+
 def check_reply(text: str, ticket: Ticket, d: dict, ev: dict, act_result: Optional[dict] = None, con=None) -> list[str]:
     """Code-side checks. An empty list means the reply may go to a person for review."""
     bad: list[str] = []
@@ -228,7 +239,8 @@ _SYSTEM = (
     "You reword a short customer reply for a cold-chain logistics support desk. Use ONLY the facts in the JSON. "
     "The decision is final: never change it, never add a decision. Never say a product is safe, cleared, usable or OK "
     "to use. Never say an action happened unless it is listed in escalations_filed. Keep every citation exactly as given, "
-    "in a final 'Source:' line. At most 120 words, plain text, no greeting or sign-off."
+    "in a final 'Source:' line. At most 120 words, plain text, no greeting or sign-off. Output only the text the "
+    "customer reads: no notes about these instructions, the JSON, the baseline or what you changed."
 )
 
 
@@ -248,7 +260,7 @@ def draft_reply(ticket: Ticket, d: dict, ev: dict, act_result: Optional[dict] = 
             except llm.LLMError as e:
                 attempts.append({"attempt": n, "error": e.as_error()})
                 break
-            bad = check_reply(text, ticket, d, ev, act_result, con)
+            bad = check_reply(text, ticket, d, ev, act_result, con) + meta_leaks(text)
             attempts.append({"attempt": n, "violations": bad})
             if not bad:
                 return {"ok": True, "text": text, "decided_by": "model", "attempts": attempts, "violations": []}

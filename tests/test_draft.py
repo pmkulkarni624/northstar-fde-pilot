@@ -147,3 +147,23 @@ def test_model_draft_with_internal_wording_is_rejected(runs, leak):
     text = draft.render_template(t, d, ev, r) + " " + leak
     res = draft.draft_reply(t, d, ev, r, ask=lambda s, u: text)
     assert res["decided_by"] == "template"
+
+
+@pytest.mark.parametrize("leak", [
+    "The JSON gives no policy details beyond the two citations.",
+    "The baseline reply cites contract terms, so I have left them out.\n\nHere is the reworded reply:",
+    "The facts show escalations_filed is 1. The violation notes conflict with that.",
+    "Here's my revised draft:",
+])
+def test_model_notes_about_its_input_are_rejected(runs, leak):
+    t, d, ev, r = runs["TKT-2026-1028"]
+    body = draft.render_template(t, d, ev, r)
+    res = draft.draft_reply(t, d, ev, r, ask=lambda s, u: f"{leak} {body}")
+    assert res["ok"] and res["decided_by"] == "template" and res["text"] == body
+    assert any("drafting input" in v for v in res["attempts"][0]["violations"])
+
+
+@pytest.mark.parametrize("tid", sorted(KEY))
+def test_templates_do_not_trip_the_model_notes_check(runs, tid):
+    t, d, ev, r = runs[tid]
+    assert draft.meta_leaks(draft.render_template(t, d, ev, r)) == []
