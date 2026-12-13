@@ -52,6 +52,8 @@ class Workspace:
         self.trace_dir = self.root / "traces"
         self._base = self.root / "base.db"
         data.load_all(self._base)
+        if not data.DB_PATH.exists():          # a fresh clone: trace masking reads names from it
+            data.load_all(data.DB_PATH)
         self.tickets: dict[str, intake.Ticket] = {t.ticket_id: t for t in intake.load_tickets()}
         self.runs: dict[str, Run] = {}
 
