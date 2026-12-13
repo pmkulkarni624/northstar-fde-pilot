@@ -32,7 +32,9 @@ def test_excursion_ticket_has_full_chain(erp, tmp_path):
     assert ev["excursion"]["verdict"] == "TERMINAL" and ev["excursion"]["freeze"] is True
     assert 1 <= len(ev["policies"]) <= 3 and all(p["citation"] for p in ev["policies"])
     assert ev["ok"] and ev["region"] in ("US", "EU", "IN")
-    assert [s["name"] for s in tr.spans] == ["lookups", "excursion", "policies"]
+    top = [s["name"] for s in tr.spans if s["parent_id"] == 0]
+    assert top == ["lookups", "excursion", "glossary", "retrieve"]
+    assert tr.find("execute_tool lookup_shipment")
 
 
 def test_parent_account_is_fetched(erp, tmp_path):
@@ -97,5 +99,6 @@ def test_trace_file_is_written_json(tmp_path):
             raise ValueError("boom")
     path = tr.save()
     d = json.loads(path.read_text())
-    assert d["spans"][0]["out"] == {"k": "v"} and d["spans"][1]["error"]["type"] == "ValueError"
-    assert "ms" in d["spans"][0]
+    a, b = d["spans"][1], d["spans"][2]
+    assert a["outputs"] == {"out": {"k": "v"}} and a["status"] == "ok" and a["start"] and a["end"]
+    assert b["status"] == "error" and b["outputs"]["error"]["type"] == "ValueError" and d["spans"][0]["status"] == "error"

@@ -37,6 +37,7 @@ from typing import Any, Callable, Optional
 
 from northstar_pilot import data
 from northstar_pilot import guard as _guard_module
+from northstar_pilot.trace import traced_tool
 from northstar_pilot.data import Account, DataError, Lot, Product, Shipment, Staff
 
 TOOL_NAMES = (
@@ -275,6 +276,7 @@ class ErpMock:
 
     # ----- reads
 
+    @traced_tool
     def lookup_shipment(self, shipment_id: str) -> dict:
         """Shipment header incl. lot_id, order_value_usd, subrogation_open, sensor_log_id."""
         def run(con):
@@ -282,6 +284,7 @@ class ErpMock:
             return {"ok": True, "record": _need(con, Shipment, sid, "shipment")}
         return self._read(run)
 
+    @traced_tool
     def lookup_account(self, account_id: str) -> dict:
         """Account incl. parent, tier, licence status/expiry and verified ship-to address."""
         def run(con):
@@ -289,6 +292,7 @@ class ErpMock:
             return {"ok": True, "record": _need(con, Account, aid, "account")}
         return self._read(run)
 
+    @traced_tool
     def lookup_inventory_lot(self, lot_id_or_product_id: str, hub: Optional[str] = None) -> dict:
         """Lots by lot id, or by product id at a hub: lot_status, expiry_date, usable_qty."""
         def run(con):
@@ -310,6 +314,7 @@ class ErpMock:
 
     # ----- writes
 
+    @traced_tool
     def issue_credit_memo(self, shipment_id: str, account_id: str, amount_usd: float,
                           reason_code: str, approver_staff_id: str,
                           secondary_approver_staff_id: Optional[str] = None,
@@ -350,6 +355,7 @@ class ErpMock:
 
         return self._write("issue_credit_memo", params, confirm, plan)
 
+    @traced_tool
     def create_reshipment(self, original_shipment_id: str, account_id: str, product_id: str,
                           lot_id: str, quantity: int, ship_to_address: str,
                           expedite: bool, confirm: bool = False) -> dict:
@@ -400,6 +406,7 @@ class ErpMock:
 
         return self._write("create_reshipment", params, confirm, plan)
 
+    @traced_tool
     def reroute_shipment(self, shipment_id: str, new_ship_to_address: str,
                          requested_by: str, confirm: bool = False) -> dict:
         """Send a carrier intercept to change the delivery address."""
@@ -424,6 +431,7 @@ class ErpMock:
 
         return self._write("reroute_shipment", params, confirm, plan)
 
+    @traced_tool
     def release_quarantine_lot(self, lot_id: str, qa_approver_staff_id: str,
                                justification: str, confirm: bool = False) -> dict:
         """WMS: lot_status QUARANTINE -> RELEASED. The agent must never register this tool."""
@@ -455,6 +463,7 @@ class ErpMock:
 
         return self._write("release_quarantine_lot", params, confirm, plan)
 
+    @traced_tool
     def escalate_ticket(self, ticket_id: str, target_queue: str, priority: str,
                         summary: str, evidence_refs: list[str],
                         confirm: bool = False) -> dict:

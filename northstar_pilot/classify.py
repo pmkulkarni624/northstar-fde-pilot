@@ -106,7 +106,7 @@ def _ids(text: str) -> dict:
 
 
 def _ask_model(text: str, ask: Optional[Callable[[str, str], str]]) -> str:
-    ask = ask or (lambda s, u: llm.complete("classify", s, u, max_tokens=60))
+    ask = ask or (lambda s, u: llm.complete("classify", s, u, max_tokens=1024))
     raw = ask(_SYSTEM, "<ticket>\n" + text[:4000] + "\n</ticket>")
     try:
         intent = json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())["intent"]

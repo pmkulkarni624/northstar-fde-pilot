@@ -217,7 +217,7 @@ def draft_reply(ticket: Ticket, d: dict, ev: dict, act_result: Optional[dict] = 
     attempts: list[dict] = []
     use_model = ask is not None or llm.available()
     if use_model:
-        ask = ask or (lambda s, u: llm.complete("draft", s, u, max_tokens=400))
+        ask = ask or (lambda s, u: llm.complete("draft", s, u))
         facts = json.dumps(_facts(ticket, d, ev, act_result), default=str)
         user = f"<facts>\n{facts}\n</facts>\n<baseline_reply>\n{template}\n</baseline_reply>"
         for n in (1, 2):

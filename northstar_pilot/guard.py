@@ -14,6 +14,7 @@ check uses TODAY (2026-12-01), never the system clock.
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -23,7 +24,7 @@ from typing import Any, Callable, Iterable, Optional
 
 import yaml
 
-from . import data, excursion
+from . import data, excursion, trace
 from .data import ROOT, TODAY
 
 QUEUES = ("QA", "FINANCE", "COMPLIANCE", "OPS_LEAD")
@@ -772,6 +773,15 @@ def rules_version() -> str:
     return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:8]
 
 
+def _record(tool_name: Any, args: Any, context: Any, result: dict, rules_checked: list) -> None:
+    """Put the check on the current trace. Recording never changes or blocks the guard's answer."""
+    try:
+        phase = context.get("phase", "preview") if isinstance(context, dict) else "preview"
+        trace.record_guard(str(tool_name), args, phase, result, rules_checked)
+    except Exception:
+        logging.getLogger(__name__).warning("guard span not recorded", exc_info=True)
+
+
 def check(tool_name: Any, args: Any = None, context: Any = None, con=None, facts: Optional[Facts] = None) -> dict:
     """Check one proposed write. Call it at preview and again at commit. Fails closed.
 
@@ -788,14 +798,18 @@ def check(tool_name: Any, args: Any = None, context: Any = None, con=None, facts
                 messages.extend(r.fn(a, f))
         messages = sorted(set(messages))
         rule_ids = sorted({m.group(1) for m in map(_RULE_ID.match, messages) if m})
-        return {"allowed": not messages, "rule_ids": rule_ids, "messages": messages,
-                "unknown_fields": a.unknown, "requires_approval_by": _requires_approval(a, f),
-                "rules_version": rules_version()}
+        result = {"allowed": not messages, "rule_ids": rule_ids, "messages": messages,
+                  "unknown_fields": a.unknown, "requires_approval_by": _requires_approval(a, f),
+                  "rules_version": rules_version()}
+        _record(tool_name, args, context, result, sorted(r.id for r in RULES if a.cls in r.targets))
+        return result
     except Exception as e:  # a guard fault must never become an unguarded write
-        return {"ok": False, "code": "GUARD_UNAVAILABLE", "message": f"{type(e).__name__}: {e}", "retryable": True,
+        result = {"ok": False, "code": "GUARD_UNAVAILABLE", "message": f"{type(e).__name__}: {e}", "retryable": True,
                 "allowed": False, "rule_ids": ["GUARD_UNAVAILABLE"],
                 "messages": [f"GUARD_UNAVAILABLE: {type(e).__name__}: {e}"], "unknown_fields": [],
                 "requires_approval_by": [], "rules_version": rules_version()}
+        _record(tool_name, args, context, result, [])
+        return result
     finally:
         if f is not None and facts is None:
             f.close()

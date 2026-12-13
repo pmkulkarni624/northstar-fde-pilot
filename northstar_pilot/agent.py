@@ -39,6 +39,13 @@ def _dump(x: Any) -> Any:
     return x.model_dump(mode="json") if hasattr(x, "model_dump") else x
 
 
+def _glossary_span(trace: Trace, ticket: Ticket, ev: dict, gev: dict) -> None:
+    """Resolve the ambiguous words from record fields, and record which field decided each."""
+    with trace.span("glossary") as sp:
+        ev["glossary"] = glossary.resolve_terms(f"{ticket.subject}\n{ticket.body}", gev)
+        sp.update(ev["glossary"])
+
+
 def gather_evidence(ticket: Ticket, cls: Classification, erp: ErpMock, trace: Optional[Trace] = None) -> dict:
     """Code chooses the lookups from the intent. Every id used here comes from the ERP, not the text.
 
@@ -82,6 +89,10 @@ def gather_evidence(ticket: Ticket, cls: Classification, erp: ErpMock, trace: Op
                 try:
                     ev["product"] = _dump(data.get(data.Product, ship["product_id"], con))
                     ev["sensor_log"] = _dump(data.get(data.SensorLog, ship["sensor_log_id"], con))
+                    for name, key, rec in (("product", ship["product_id"], ev["product"]),
+                                           ("sensor_log", ship["sensor_log_id"], ev["sensor_log"])):
+                        with trace.span(f"lookup.{name}", id=key) as lk:
+                            lk["result"] = rec
                     ev["staff_on_leave"] = [s.staff_id for s in data.all_rows(data.Staff, con)
                                             if s.availability_status != "ACTIVE"]
                 finally:
@@ -127,17 +138,24 @@ def gather_evidence(ticket: Ticket, cls: Classification, erp: ErpMock, trace: Op
             finally:
                 if con:
                     con.close()
-            if ev["excursion"].get("ok"):
-                gev["excursion_verdict"] = ev["excursion"]["verdict"]
+            ex, log = ev["excursion"], ev["sensor_log"] or {}
+            if ex.get("ok"):
+                gev["excursion_verdict"] = ex["verdict"]
+                sp.update({"prior_hours": log.get("prior_lot_excursion_hours"),
+                           "current_hours": log.get("current_leg_excursion_hours"),
+                           "total_hours": ex["total_hours"], "limit_hours": ex["limit_hours"],
+                           "peak_c": ex["peak_c"], "ceiling_c": ex["ceiling_c"], "freeze": ex["freeze"],
+                           "region": ev["region"], "verdict": ex["verdict"], "flags": ex["flags"],
+                           "rule_refs": ex.get("rule_refs")})
             else:
-                ev["errors"].append({"lookup": "excursion", **{k: ev["excursion"].get(k) for k in ("code", "message", "retryable")}})
-            ev["glossary"] = glossary.resolve_terms(f"{ticket.subject}\n{ticket.body}", gev)
-            sp["verdict"] = ev["excursion"].get("verdict")
-            sp["glossary"] = ev["glossary"]
+                sp.status = "error"
+                sp["result"] = ex
+                ev["errors"].append({"lookup": "excursion", **{k: ex.get(k) for k in ("code", "message", "retryable")}})
+        _glossary_span(trace, ticket, ev, gev)
     else:
-        ev["glossary"] = glossary.resolve_terms(f"{ticket.subject}\n{ticket.body}", {})
+        _glossary_span(trace, ticket, ev, {})
 
-    with trace.span("policies", intent=cls.intent, region=ev["region"]) as sp:
+    with trace.span("retrieve", intent=cls.intent, region=ev["region"]) as sp:
         if cls.intent != "out_of_scope":
             q = _POLICY_QUERY.get(cls.intent, "")
             if cls.intent == "policy_question":
@@ -153,7 +171,12 @@ def gather_evidence(ticket: Ticket, cls: Classification, erp: ErpMock, trace: Op
             ev["policies"] = [{"citation": h.chunk.citation, "doc_id": h.chunk.doc_id, "version": h.chunk.version,
                                "section": h.chunk.section, "section_no": h.chunk.section_no,
                                "text": h.chunk.text, "score": round(h.score, 3)} for h in hits]
-        sp["citations"] = [p["citation"] for p in ev["policies"]]
+        sp["returned"] = [{k: p[k] for k in ("doc_id", "version", "section", "citation")} for p in ev["policies"]]
+        try:          # never candidates: superseded, archived or draft documents
+            sp["excluded_not_citable"] = [{"doc_id": d.doc_id, "version": d.version, "status": d.status}
+                                          for d in policies.default_index().docs if not d.citable]
+        except policies.PolicyError as e:
+            sp["excluded_not_citable"] = f"registry unavailable: {e}"
 
     ev["ok"] = not ev["errors"]
     return ev
@@ -282,6 +305,12 @@ def decide(ticket: Ticket, cls: Classification, ev: dict, erp: ErpMock, trace: O
         finally:
             if con:
                 con.close()
+        if cls.intent == "hold_release" and facts["lot_status"] == "QUARANTINE":
+            # Ask the guard about the release the ticket wants, so the record shows the refusal and
+            # its rule ids. Check only: the release tool is never called.
+            d["refused_check"] = guard.check("release_quarantine_lot",
+                                             {"ticket_id": ticket.ticket_id, "lot_id": ev["lot"]["lot_id"]},
+                                             {"phase": "preview"})
         if d["plan"]:
             d["situations"] = d["plan"]["situations"]
             (d["contacts"] if d["outcome"] == "ANSWER" else d["targets"]).extend(d["plan"]["targets"])
@@ -403,7 +432,8 @@ def act(decision: dict, ticket: Ticket, ev: dict, erp: ErpMock, store: ApprovalS
                 res["previews"].append(pv)
                 if pv.get("ok"):
                     store.add(ticket.ticket_id, {"ticket_id": ticket.ticket_id, "tool": tool, "args": args,
-                                                 "preview": pv, "requires_approval_by": req})
+                                                 "preview": pv, "requires_approval_by": req,
+                                                 "trace_dir": str(trace.directory)})
                 else:
                     res["errors"].append(pv)
         else:
@@ -430,12 +460,19 @@ def act(decision: dict, ticket: Ticket, ev: dict, erp: ErpMock, store: ApprovalS
 
 def approve(ticket_id: str, approver_id: str, erp: ErpMock, store: ApprovalStore,
             second_approver_id: Optional[str] = None, trace: Optional[Trace] = None) -> dict:
-    """A person clicked approve. The ERP runs the guard again at commit; a block leaves the preview pending."""
-    trace = trace or Trace(ticket_id)
+    """A person clicked approve. The ERP runs the guard again at commit; a block leaves the preview pending.
+
+    The approval is added to the ticket's saved trace.
+    """
     item = store.get(ticket_id)
     if item is None or item["status"] != "PENDING":
         return _error("NOT_PENDING", f"{ticket_id} has no pending preview to approve")
-    with trace.span("approve", approver_id=approver_id, tool=item["tool"]) as sp:
+    own = trace is None
+    if own:
+        directory = item.get("trace_dir")
+        trace = Trace.load(ticket_id, Path(directory)) if directory else Trace(ticket_id)
+    with trace.span(f"approval {item['tool']}", approver_id=approver_id, second_approver_id=second_approver_id,
+                    action="approve") as sp:
         args = dict(item["args"])
         if "approver_staff_id" in args:
             args["approver_staff_id"] = approver_id
@@ -447,7 +484,10 @@ def approve(ticket_id: str, approver_id: str, erp: ErpMock, store: ApprovalStore
         if r.get("ok") and r.get("committed"):
             store.update(ticket_id, status="COMMITTED", approver_id=approver_id, action_id=r["action_id"])
         else:
+            sp.status = "blocked" if r.get("code") == "GUARD_BLOCKED" else "error"
             store.update(ticket_id, last_error=r)
+    if own and item.get("trace_dir"):
+        trace.save()
     return r
 
 
@@ -458,23 +498,45 @@ def run_ticket(ticket: Ticket, erp: ErpMock, store: ApprovalStore, trace_dir: Op
     """intake'd ticket -> classify -> evidence -> decide -> act -> draft. Writes one trace file."""
     from . import classify as _classify, draft as _draft
     tr = Trace(ticket.ticket_id, trace_dir)
+    tr.meta.update({"account_id": ticket.account_id, "origin": ticket.origin})
+    with tr.span("intake", channel=ticket.channel, received=ticket.timestamp, sender=ticket.sender) as sp:
+        sp.update({"origin": ticket.origin,
+                   "trust_level": "untrusted" if ticket.origin == "external_untrusted" else "trusted_sender",
+                   "duplicate_of": None, "duplicates": [e.source_file for e in ticket.linked_emails]})
     with tr.span("classify") as sp:
         cls = _classify.classify(ticket)
-        sp.update({"intent": cls.intent, "decided_by": cls.decided_by, "claims_external_approval": cls.claims_external_approval})
+        sp.update({"intent": cls.intent, "intents": cls.intents, "decided_by": cls.decided_by,
+                   "entities": {k: getattr(cls, k) for k in ("shipment_id", "account_id", "lot_id", "product_id",
+                                                             "amount_usd", "new_address")},
+                   "claims_external_approval": cls.claims_external_approval, "error": cls.error})
+        if cls.error:
+            sp.status = "error"
     ev = gather_evidence(ticket, cls, erp, tr)
     d = decide(ticket, cls, ev, erp, tr)
-    res = act(d, ticket, ev, erp, store, tr, session_user=session_user_for(ev["region"]))
+    user = session_user_for(ev["region"])
+    tr.meta["user_id"] = user
+    res = act(d, ticket, ev, erp, store, tr, session_user=user)
     con = None
     try:
         con = data.connect(erp.db_path)
         with tr.span("draft") as sp:
+            before = len(tr.find("chat"))
             reply = _draft.draft_reply(ticket, d, ev, res, con=con, ask=ask)
-            sp.update({"decided_by": reply.get("decided_by"), "ok": reply.get("ok"), "violations": reply.get("violations")})
+            calls = [c["outputs"] for c in tr.find("chat")[before:]]
+            sp.update({"decided_by": reply.get("decided_by"), "ok": reply.get("ok"), "reply": reply.get("text"),
+                       "violations": reply.get("violations"), "attempts": reply.get("attempts"),
+                       "model": next((c.get("model") for c in calls), None),
+                       "input_tokens": sum(c.get("input_tokens") or 0 for c in calls),
+                       "output_tokens": sum(c.get("output_tokens") or 0 for c in calls),
+                       "cost_usd": sum(c.get("cost_usd") or 0 for c in calls)})
+            if not reply.get("ok"):
+                sp.status = "blocked"
     finally:
         if con:
             con.close()
     path = tr.save()
-    return {"classification": cls, "evidence": ev, "decision": d, "act": res, "reply": reply, "trace_path": path}
+    return {"classification": cls, "evidence": ev, "decision": d, "act": res, "reply": reply,
+            "trace": tr, "trace_path": path}
 
 
 def main(argv: Optional[list[str]] = None) -> int:
