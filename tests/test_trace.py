@@ -146,3 +146,12 @@ def test_refused_or_cut_off_replies_are_errors(monkeypatch, stop, code):
     with pytest.raises(llm.LLMError) as e:
         llm.complete("draft", "s", "u")
     assert e.value.code == code
+
+
+def test_masking_needs_no_database(tmp_path, monkeypatch):
+    """A fresh clone has no northstar.db: the names to mask come from the exports."""
+    monkeypatch.setattr(trace.data, "DB_PATH", tmp_path / "absent.db")
+    trace._sensitive.cache_clear()
+    pairs = dict(trace._sensitive())
+    assert len(pairs) > 30 and any(v.startswith("STF-") for v in pairs.values())
+    assert trace.mask(next(k for k, v in pairs.items() if v.startswith("STF-"))).startswith("STF-")

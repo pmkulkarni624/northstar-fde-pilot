@@ -26,14 +26,14 @@ import hashlib
 import json
 import os
 import re
-import sqlite3
 import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-from .data import DB_PATH, ROOT
+from . import data
+from .data import ROOT
 
 TRACE_DIR = ROOT / "traces"
 ROOT_SPAN = "invoke_agent northstar_decision_pack"
@@ -70,19 +70,13 @@ _EMAIL = re.compile(r"\b([\w.+-]+)@([\w-]+(?:\.[\w-]+)+)")
 @functools.lru_cache(maxsize=1)
 def _sensitive() -> tuple[tuple[str, str], ...]:
     """(text, replacement) pairs from the client records: staff names and licence numbers."""
-    pairs: list[tuple[str, str]] = []
-    try:
-        con = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
-        try:
-            for sid, name in con.execute("SELECT staff_id, full_name FROM staff"):
-                pairs.append((name, sid))
-            for (lic,) in con.execute("SELECT regulatory_licence_id FROM account"):
-                if lic and len(lic) > 4:
-                    pairs.append((lic, "****" + lic[-4:]))
-        finally:
-            con.close()
-    except sqlite3.Error as e:
+    try:                                        # the exports, so a fresh clone needs no database
+        records = data.read_exports()
+    except data.DataError as e:
         raise RuntimeError(f"cannot load the mask list, refusing to write an unmasked trace: {e}") from e
+    pairs = [(s.full_name, s.staff_id) for s in records[data.Staff]]
+    pairs += [(a.regulatory_licence_id, "****" + a.regulatory_licence_id[-4:])
+              for a in records[data.Account] if len(a.regulatory_licence_id) > 4]
     return tuple(sorted(pairs, key=lambda p: -len(p[0])))
 
 
