@@ -2,5 +2,6 @@
 anthropic>=2
 pydantic>=2
 python-dotenv>=1
+streamlit>=1.68
 pytest>=8
 -r guardrails/requirements.txt

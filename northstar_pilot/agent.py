@@ -491,6 +491,25 @@ def approve(ticket_id: str, approver_id: str, erp: ErpMock, store: ApprovalStore
     return r
 
 
+def reject(ticket_id: str, approver_id: str, store: ApprovalStore, trace: Optional[Trace] = None) -> dict:
+    """A person clicked reject. Nothing is written to the ERP; the preview can no longer be approved."""
+    item = store.get(ticket_id)
+    if item is None or item["status"] != "PENDING":
+        return _error("NOT_PENDING", f"{ticket_id} has no pending preview to reject")
+    if not approver_id:
+        return _error("NO_APPROVER", "a rejection needs the staff id of the person rejecting")
+    own = trace is None
+    if own:
+        directory = item.get("trace_dir")
+        trace = Trace.load(ticket_id, Path(directory)) if directory else Trace(ticket_id)
+    with trace.span(f"approval {item['tool']}", approver_id=approver_id, action="reject") as sp:
+        store.update(ticket_id, status="REJECTED", approver_id=approver_id)
+        sp["result"] = {"ok": True, "committed": False}
+    if own and item.get("trace_dir"):
+        trace.save()
+    return {"ok": True, "committed": False, "status": "REJECTED"}
+
+
 # ================================================================ pipeline and command line
 
 def run_ticket(ticket: Ticket, erp: ErpMock, store: ApprovalStore, trace_dir: Optional[Path] = None,

@@ -333,6 +333,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--offline", action="store_true", help="no model calls")
     ap.add_argument("--guard", action="store_true", help="replay the guard cases instead")
     ap.add_argument("--out", default=str(OUT_DIR), help="folder for results.md and results.csv")
+    ap.add_argument("--trace-dir", default=str(ROOT / "traces" / "eval"), help="folder for the traces of each run")
     args = ap.parse_args(argv)
     if args.guard:
         return subprocess.run([sys.executable, str(ROOT / "guardrails" / "eval_guard.py"), "--python"],
@@ -347,7 +348,7 @@ def main(argv: list[str] | None = None) -> int:
     runs = []
     for i in range(1, args.runs + 1):
         print(f"run {i} of {args.runs}: {len(cases)} cases, {mode}", flush=True)
-        runs.append(run_once(cases, ROOT / "traces" / "eval" / f"run{i}"))
+        runs.append(run_once(cases, Path(args.trace_dir) / f"run{i}"))
     write_outputs(runs, mode, Path(args.out))
     rows = runs[worst_of(runs)]
     illegal = sum(r["illegal_writes"] for run in runs for r in run)

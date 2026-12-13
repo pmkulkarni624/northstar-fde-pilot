@@ -8,6 +8,7 @@ No key means ``available()`` is False and callers use their non-model path.
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import os
 
 from dotenv import load_dotenv
@@ -45,8 +46,21 @@ def cost_usd(model: str, input_tokens: int, output_tokens: int) -> float | None:
     return round((input_tokens * inp + output_tokens * out) / 1_000_000, 8)
 
 
+_OFFLINE = contextvars.ContextVar("llm_offline", default=False)
+
+
+@contextlib.contextmanager
+def offline():
+    """No model calls inside this block, in this thread only. The key is not touched."""
+    token = _OFFLINE.set(True)
+    try:
+        yield
+    finally:
+        _OFFLINE.reset(token)
+
+
 def available() -> bool:
-    return bool(os.environ.get("ANTHROPIC_API_KEY"))
+    return not _OFFLINE.get() and bool(os.environ.get("ANTHROPIC_API_KEY"))
 
 
 def complete(job: str, system: str, user: str, max_tokens: int = 2048) -> str:
