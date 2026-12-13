@@ -1038,6 +1038,8 @@ def escalation_plan(facts: dict, *, con=None, staff: Optional[list] = None) -> d
     if f.get("guard_blocked"):
         escalate = True
         out_sit.append("GUARD_BLOCKED")
+    if escalate and not wants:          # a blocked case is never left with nobody to pick it up
+        want("Ops_Team_Lead", "blocked with no more specific owner: the regional Ops Lead picks it up")
 
     targets: list[dict] = []
     seen: set[str] = set()

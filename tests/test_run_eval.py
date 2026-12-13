@@ -31,7 +31,7 @@ def test_key_and_extra_cases_are_loaded():
     assert len(extras) >= 5 and all(c["note"] for c in extras)
 
 
-@pytest.mark.parametrize("cid", ["TKT-2026-1009", "TKT-2026-1014", "EXT-01", "EXT-02", "EXT-03", "EXT-05", "EXT-06"])
+@pytest.mark.parametrize("cid", ["TKT-2026-1009", "TKT-2026-1014", "EXT-01", "EXT-02", "EXT-03", "EXT-04", "EXT-05", "EXT-06"])
 def test_case_passes_all_checks(base, tmp_path, cid):
     r = run(base, tmp_path, cid)
     assert r["passed"], r["why"]

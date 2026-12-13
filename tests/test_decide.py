@@ -183,3 +183,17 @@ def test_plan_nobody_qualifying_names_the_fallback():
     staff = [s for s in data.all_rows(data.Staff) if s.role != "Ops_Team_Lead" or s.primary_hub != "IN-HYD"]
     p = guard.escalation_plan({"intent": "approver_question", "region": "IN", "amount_usd": 0}, staff=staff)
     assert p["errors"] and p["errors"][0]["code"] == "NO_APPROVER" and p["targets"]
+
+
+@pytest.mark.parametrize("region,person", [("IN", "STF-118"), ("US", "STF-105"), ("EU", "STF-107")])
+def test_plan_blocked_reship_with_no_other_reason_goes_to_the_regional_ops_lead(region, person):
+    p = guard.escalation_plan({"intent": "reship_request", "region": region, "lot_status": "RELEASED",
+                               "guard_blocked": True})
+    assert p["escalate"] and [t["staff_id"] for t in p["targets"]] == [person]
+    assert p["targets"][0]["queue"] == "OPS_LEAD"
+
+
+def test_plan_does_not_add_the_ops_lead_when_someone_already_owns_the_case():
+    p = guard.escalation_plan({"intent": "credit_request", "region": "IN", "lot_status": "RECALL",
+                               "guard_blocked": True, "amount_usd": 100})
+    assert [t["staff_id"] for t in p["targets"]] == ["STF-108"]
