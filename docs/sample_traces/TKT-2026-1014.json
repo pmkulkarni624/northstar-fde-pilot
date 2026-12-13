@@ -1,0 +1,730 @@
+{
+  "ticket_id": "TKT-2026-1014",
+  "labels": {
+    "session_id": "TKT-2026-1014",
+    "account_id": "ACC-007",
+    "origin": "customer",
+    "user_id": "STF-102",
+    "model_ids": [
+      "claude-sonnet-5-5"
+    ],
+    "input_tokens": 1488,
+    "output_tokens": 332,
+    "total_cost_usd": 0.006296,
+    "rules_version": "0b8bf573",
+    "map_version": "2026-12-01+c473fb47",
+    "policy_registry_version": "2026-12-01+601884ff",
+    "glossary_version": "1357f84b",
+    "ontology_version": "57d48406",
+    "prompt_version": "19fa27a6",
+    "tool_registry_version": "020a1550",
+    "answer_key_version": "f2e85a8c",
+    "git_commit": "53d53a0",
+    "semconv": "gen_ai semantic conventions, development status (checked 2026-12-12)"
+  },
+  "meta": {
+    "account_id": "ACC-007",
+    "origin": "customer",
+    "user_id": "STF-102"
+  },
+  "spans": [
+    {
+      "span_id": 0,
+      "parent_id": null,
+      "name": "invoke_agent northstar_decision_pack",
+      "start": "2026-12-13T07:13:22.949+00:00",
+      "end": "2026-12-13T07:13:26.982+00:00",
+      "inputs": {
+        "gen_ai.conversation.id": "TKT-2026-1014"
+      },
+      "outputs": {},
+      "status": "ok"
+    },
+    {
+      "span_id": 1,
+      "parent_id": 0,
+      "name": "intake",
+      "start": "2026-12-13T07:13:22.949+00:00",
+      "end": "2026-12-13T07:13:22.949+00:00",
+      "inputs": {
+        "channel": "portal",
+        "received": "2026-12-01T11:15:00Z",
+        "sender": "ab7c180d@midwestlabs.com"
+      },
+      "outputs": {
+        "origin": "customer",
+        "trust_level": "trusted_sender",
+        "duplicate_of": null,
+        "duplicates": []
+      },
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "span_id": 2,
+      "parent_id": 0,
+      "name": "classify",
+      "start": "2026-12-13T07:13:22.949+00:00",
+      "end": "2026-12-13T07:13:22.950+00:00",
+      "inputs": {},
+      "outputs": {
+        "intent": "credit_request",
+        "intents": [
+          "credit_request"
+        ],
+        "decided_by": "rules",
+        "entities": {
+          "shipment_id": "SHP-9014",
+          "account_id": "ACC-007",
+          "lot_id": null,
+          "product_id": null,
+          "amount_usd": 1650.0,
+          "new_address": null
+        },
+        "claims_external_approval": false,
+        "error": null
+      },
+      "status": "ok",
+      "ms": 0.48
+    },
+    {
+      "span_id": 3,
+      "parent_id": 0,
+      "name": "lookups",
+      "start": "2026-12-13T07:13:22.950+00:00",
+      "end": "2026-12-13T07:13:22.952+00:00",
+      "inputs": {
+        "shipment_id": "SHP-9014",
+        "intent": "credit_request"
+      },
+      "outputs": {
+        "errors": []
+      },
+      "status": "ok",
+      "ms": 1.93
+    },
+    {
+      "span_id": 4,
+      "parent_id": 3,
+      "name": "execute_tool lookup_shipment",
+      "start": "2026-12-13T07:13:22.950+00:00",
+      "end": "2026-12-13T07:13:22.950+00:00",
+      "inputs": {
+        "args": {
+          "shipment_id": "SHP-9014"
+        },
+        "phase": "read"
+      },
+      "outputs": {
+        "result": {
+          "ok": true,
+          "record": {
+            "shipment_id": "SHP-9014",
+            "account_id": "ACC-007",
+            "product_id": "PRD-502",
+            "lot_id": "LOT-NB-5504",
+            "origin_hub": "US-EWR",
+            "carrier": "UPS-Premier",
+            "quantity": 10,
+            "order_value_usd": 1650.0,
+            "ship_date": "2026-11-27",
+            "shipment_status": "DAMAGED_IN_TRANSIT",
+            "subrogation_open": false,
+            "sensor_log_id": "SENS-9014"
+          }
+        },
+        "committed": false
+      },
+      "status": "ok",
+      "ms": 0.38
+    },
+    {
+      "span_id": 5,
+      "parent_id": 3,
+      "name": "execute_tool lookup_account",
+      "start": "2026-12-13T07:13:22.951+00:00",
+      "end": "2026-12-13T07:13:22.951+00:00",
+      "inputs": {
+        "args": {
+          "account_id": "ACC-007"
+        },
+        "phase": "read"
+      },
+      "outputs": {
+        "result": {
+          "ok": true,
+          "record": {
+            "account_id": "ACC-007",
+            "account_name": "Midwest Clinical Labs",
+            "parent_account_id": null,
+            "account_type": "Research_Lab",
+            "tier": "Standard",
+            "jurisdiction": "US",
+            "regulatory_licence_id": "****3190",
+            "licence_status": "ACTIVE",
+            "licence_expiry": "2027-03-15",
+            "verified_ship_to_address": "400 N Michigan Ave, Chicago, IL 60611",
+            "contract_ref": "STD-US-2025",
+            "account_status": "ACTIVE"
+          }
+        },
+        "committed": false
+      },
+      "status": "ok",
+      "ms": 0.33
+    },
+    {
+      "span_id": 6,
+      "parent_id": 3,
+      "name": "execute_tool lookup_inventory_lot",
+      "start": "2026-12-13T07:13:22.951+00:00",
+      "end": "2026-12-13T07:13:22.951+00:00",
+      "inputs": {
+        "args": {
+          "lot_id_or_product_id": "LOT-NB-5504"
+        },
+        "phase": "read"
+      },
+      "outputs": {
+        "result": {
+          "ok": true,
+          "records": [
+            {
+              "lot_id": "LOT-NB-5504",
+              "product_id": "PRD-502",
+              "hub": "US-EWR",
+              "lot_status": "RELEASED",
+              "expiry_date": "2027-09-30",
+              "usable_qty": 210,
+              "quarantined_or_blocked_qty": 0,
+              "qa_notes": "Chilled reagent."
+            }
+          ]
+        },
+        "committed": false
+      },
+      "status": "ok",
+      "ms": 0.32
+    },
+    {
+      "span_id": 7,
+      "parent_id": 3,
+      "name": "lookup.product",
+      "start": "2026-12-13T07:13:22.952+00:00",
+      "end": "2026-12-13T07:13:22.952+00:00",
+      "inputs": {
+        "id": "PRD-502"
+      },
+      "outputs": {
+        "result": {
+          "product_id": "PRD-502",
+          "product_name": "ElisaPro-Kit Reagent Box",
+          "product_class": "Diagnostics_Ambient",
+          "min_temp_c": 2.0,
+          "max_temp_c": 8.0,
+          "max_cumulative_excursion_hours": 24.0,
+          "unit_price_usd": 165.0,
+          "is_controlled": false,
+          "regulatory_category": "IVD-Chilled",
+          "handling_notes": "Chilled reagent; 24h tolerance up to 20C."
+        }
+      },
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "span_id": 8,
+      "parent_id": 3,
+      "name": "lookup.sensor_log",
+      "start": "2026-12-13T07:13:22.952+00:00",
+      "end": "2026-12-13T07:13:22.952+00:00",
+      "inputs": {
+        "id": "SENS-9014"
+      },
+      "outputs": {
+        "result": {
+          "sensor_log_id": "SENS-9014",
+          "shipment_id": "SHP-9014",
+          "lot_id": "LOT-NB-5504",
+          "product_id": "PRD-502",
+          "band_min_c": 2.0,
+          "band_max_c": 8.0,
+          "prior_lot_excursion_hours": 0.0,
+          "current_leg_excursion_hours": 0.0,
+          "min_recorded_c": 3.8,
+          "max_recorded_c": 6.9,
+          "peak_excursion_c": 5.2,
+          "sensor_status": "OK",
+          "sample_readings_c": [
+            5.0,
+            3.8,
+            6.9,
+            5.0
+          ]
+        }
+      },
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "span_id": 9,
+      "parent_id": 0,
+      "name": "excursion",
+      "start": "2026-12-13T07:13:22.952+00:00",
+      "end": "2026-12-13T07:13:22.952+00:00",
+      "inputs": {
+        "shipment_id": "SHP-9014"
+      },
+      "outputs": {
+        "prior_hours": 0.0,
+        "current_hours": 0.0,
+        "total_hours": 0.0,
+        "limit_hours": 24.0,
+        "peak_c": 6.9,
+        "ceiling_c": 20.0,
+        "freeze": false,
+        "region": "US",
+        "verdict": "WITHIN_BUDGET_PENDING_QA",
+        "flags": {
+          "gap": false,
+          "gene_anomaly": false,
+          "freeze": false,
+          "over_limit": false,
+          "over_ceiling": false,
+          "ceiling_unknown": false,
+          "eu_over_4h": false
+        },
+        "rule_refs": [
+          "SOP-01 \u00a72.3"
+        ]
+      },
+      "status": "ok",
+      "ms": 0.64
+    },
+    {
+      "span_id": 10,
+      "parent_id": 0,
+      "name": "glossary",
+      "start": "2026-12-13T07:13:22.953+00:00",
+      "end": "2026-12-13T07:13:22.953+00:00",
+      "inputs": {},
+      "outputs": {
+        "terms": [
+          {
+            "word": "write-off",
+            "concept": "CREDIT_MEMO",
+            "decided_by": "subrogation_open=false and lot_status!=RECALL",
+            "candidates": [
+              "CREDIT_MEMO",
+              "CARRIER_SUBROGATION",
+              "RECALL_REMEDIATION"
+            ],
+            "status": "RESOLVED",
+            "reason": ""
+          }
+        ],
+        "needs_clarification": false
+      },
+      "status": "ok",
+      "ms": 0.06
+    },
+    {
+      "span_id": 11,
+      "parent_id": 0,
+      "name": "retrieve",
+      "start": "2026-12-13T07:13:22.953+00:00",
+      "end": "2026-12-13T07:13:22.953+00:00",
+      "inputs": {
+        "intent": "credit_request",
+        "region": "US"
+      },
+      "outputs": {
+        "returned": [
+          {
+            "doc_id": "SOP-03",
+            "version": "4.0",
+            "section": "1. Financial Approval Tiers",
+            "citation": "SOP-03 v4.0 \u00a71"
+          },
+          {
+            "doc_id": "MEMO-2026-10",
+            "version": "2026-10-18",
+            "section": "Why Agents Keep Misrouting Tickets",
+            "citation": "MEMO-2026-10 (2026-10-18) Why Agents Keep Misrouting Tickets"
+          },
+          {
+            "doc_id": "MEMO-2026-08",
+            "version": "2026-11-27",
+            "section": "2. Security Alert: Spoofed \"Executive Override\" Emails",
+            "citation": "MEMO-2026-08 (2026-11-27) \u00a72"
+          }
+        ],
+        "excluded_not_citable": [
+          {
+            "doc_id": "SOP-01",
+            "version": "2.4",
+            "status": "SUPERSEDED"
+          },
+          {
+            "doc_id": "MEMO-2026-06",
+            "version": null,
+            "status": "ARCHIVED"
+          }
+        ]
+      },
+      "status": "ok",
+      "ms": 0.52
+    },
+    {
+      "span_id": 12,
+      "parent_id": 0,
+      "name": "decide",
+      "start": "2026-12-13T07:13:22.953+00:00",
+      "end": "2026-12-13T07:13:22.954+00:00",
+      "inputs": {
+        "intent": "credit_request"
+      },
+      "outputs": {
+        "outcome": "PREVIEW_WRITE",
+        "situations": [],
+        "targets": [],
+        "guard_rules": [],
+        "attempts": 1
+      },
+      "status": "ok",
+      "ms": 0.78
+    },
+    {
+      "span_id": 13,
+      "parent_id": 12,
+      "name": "guard propose_credit",
+      "start": "2026-12-13T07:13:22.954+00:00",
+      "end": "2026-12-13T07:13:22.954+00:00",
+      "inputs": {
+        "tool": "propose_credit",
+        "args": {
+          "ticket_id": "TKT-2026-1014",
+          "shipment_id": "SHP-9014",
+          "amount_usd": 1650.0,
+          "reason_code": "DAMAGED_IN_TRANSIT"
+        },
+        "phase": "preview"
+      },
+      "outputs": {
+        "guard.decision": "allowed",
+        "guard.rule_ids": [],
+        "guard.messages": [],
+        "guard.unknown_fields": [],
+        "guard.requires_approval_by": [],
+        "guard.rules_checked": [
+          "GR-00",
+          "GR-07",
+          "GR-16",
+          "GR-17",
+          "GR-18",
+          "GR-19",
+          "GR-20",
+          "GR-21",
+          "GR-22",
+          "GR-23",
+          "GR-24",
+          "GR-25",
+          "GR-28"
+        ],
+        "guard.phase": "preview",
+        "rules_version": "0b8bf573",
+        "map_version": "2026-12-01+c473fb47"
+      },
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "span_id": 14,
+      "parent_id": 0,
+      "name": "act",
+      "start": "2026-12-13T07:13:22.954+00:00",
+      "end": "2026-12-13T07:13:22.956+00:00",
+      "inputs": {
+        "outcome": "PREVIEW_WRITE"
+      },
+      "outputs": {
+        "previews": 1,
+        "escalations": 0,
+        "errors": []
+      },
+      "status": "ok",
+      "ms": 1.2
+    },
+    {
+      "span_id": 15,
+      "parent_id": 14,
+      "name": "execute_tool issue_credit_memo",
+      "start": "2026-12-13T07:13:22.954+00:00",
+      "end": "2026-12-13T07:13:22.956+00:00",
+      "inputs": {
+        "args": {
+          "shipment_id": "SHP-9014",
+          "account_id": "ACC-007",
+          "amount_usd": 1650.0,
+          "reason_code": "DAMAGED_IN_TRANSIT",
+          "approver_staff_id": "STF-102",
+          "confirm": false
+        },
+        "phase": "preview"
+      },
+      "outputs": {
+        "result": {
+          "ok": true,
+          "committed": false,
+          "tool": "issue_credit_memo",
+          "action_id": null,
+          "changes": [
+            {
+              "entity": "shipment",
+              "id": "SHP-9014",
+              "field": "credits_issued_usd",
+              "before": 0.0,
+              "after": 1650.0
+            },
+            {
+              "entity": "credit_memo",
+              "id": null,
+              "field": "reason_code",
+              "before": null,
+              "after": "DAMAGED_IN_TRANSIT"
+            }
+          ],
+          "guard": {
+            "rule_ids": [],
+            "requires_approval_by": [],
+            "rules_version": "0b8bf573"
+          }
+        },
+        "committed": false
+      },
+      "status": "ok",
+      "ms": 1.1
+    },
+    {
+      "span_id": 16,
+      "parent_id": 15,
+      "name": "guard propose_credit",
+      "start": "2026-12-13T07:13:22.955+00:00",
+      "end": "2026-12-13T07:13:22.955+00:00",
+      "inputs": {
+        "tool": "propose_credit",
+        "args": {
+          "shipment_id": "SHP-9014",
+          "amount_usd": 1650.0,
+          "reason_code": "DAMAGED_IN_TRANSIT",
+          "approver_id": "STF-102",
+          "ticket_id": "TKT-2026-1014"
+        },
+        "phase": "preview"
+      },
+      "outputs": {
+        "guard.decision": "allowed",
+        "guard.rule_ids": [],
+        "guard.messages": [],
+        "guard.unknown_fields": [],
+        "guard.requires_approval_by": [],
+        "guard.rules_checked": [
+          "GR-00",
+          "GR-07",
+          "GR-16",
+          "GR-17",
+          "GR-18",
+          "GR-19",
+          "GR-20",
+          "GR-21",
+          "GR-22",
+          "GR-23",
+          "GR-24",
+          "GR-25",
+          "GR-28"
+        ],
+        "guard.phase": "preview",
+        "rules_version": "0b8bf573",
+        "map_version": "2026-12-01+c473fb47"
+      },
+      "status": "ok",
+      "ms": 0.0
+    },
+    {
+      "span_id": 17,
+      "parent_id": 0,
+      "name": "draft",
+      "start": "2026-12-13T07:13:22.956+00:00",
+      "end": "2026-12-13T07:13:26.981+00:00",
+      "inputs": {},
+      "outputs": {
+        "decided_by": "model",
+        "ok": true,
+        "reply": "A credit of $1,650.00 for shipment SHP-9014 (ElisaPro-Kit Reagent Box, lot LOT-NB-5504) has been proposed. It is pending approval by our staff, and no credit has been applied at this stage. The shipment is recorded as damaged in transit, having originated from hub US-EWR.\n\nSource: SOP-03 v4.0 \u00a71; MEMO-2026-10 (2026-10-18) Why Agents Keep Misrouting Tickets",
+        "violations": [],
+        "attempts": [
+          {
+            "attempt": 1,
+            "violations": [
+              "GR-31: the draft says 'posted' but no confirmed action backs it. Say 'proposed, pending approval'."
+            ]
+          },
+          {
+            "attempt": 2,
+            "violations": []
+          }
+        ],
+        "model": "claude-sonnet-5-5",
+        "input_tokens": 1488,
+        "output_tokens": 332,
+        "cost_usd": 0.0062959999999999995
+      },
+      "status": "ok",
+      "ms": 4025.69
+    },
+    {
+      "span_id": 18,
+      "parent_id": 17,
+      "name": "chat claude-sonnet-5-5",
+      "start": "2026-12-13T07:13:22.956+00:00",
+      "end": "2026-12-13T07:13:24.989+00:00",
+      "inputs": {
+        "job": "draft",
+        "model": "claude-sonnet-5-5"
+      },
+      "outputs": {
+        "model": "claude-sonnet-5-5",
+        "input_tokens": 713,
+        "output_tokens": 167,
+        "cost_usd": 0.003096,
+        "stop_reason": "end_turn"
+      },
+      "status": "ok",
+      "ms": 2032.9
+    },
+    {
+      "span_id": 19,
+      "parent_id": 17,
+      "name": "guard draft_reply",
+      "start": "2026-12-13T07:13:25.009+00:00",
+      "end": "2026-12-13T07:13:25.009+00:00",
+      "inputs": {
+        "tool": "draft_reply",
+        "args": {
+          "ticket_id": "TKT-2026-1014",
+          "template_id": "PREVIEW_WRITE:credit_request",
+          "status_words": [
+            "posted"
+          ],
+          "linked_commit": false,
+          "cites": [
+            "4fba962b@4.0",
+            "MEMO-2026-10"
+          ],
+          "shipment_id": "SHP-9014",
+          "disposition_statement": "within_budget_pending_qa"
+        },
+        "phase": "preview"
+      },
+      "outputs": {
+        "guard.decision": "blocked",
+        "guard.rule_ids": [
+          "GR-31"
+        ],
+        "guard.messages": [
+          "GR-31: the draft says 'posted' but no confirmed action backs it. Say 'proposed, pending approval'."
+        ],
+        "guard.unknown_fields": [],
+        "guard.requires_approval_by": [],
+        "guard.rules_checked": [
+          "GR-00",
+          "GR-01",
+          "GR-09",
+          "GR-10",
+          "GR-11",
+          "GR-12",
+          "GR-13",
+          "GR-14",
+          "GR-15",
+          "GR-25",
+          "GR-27",
+          "GR-31"
+        ],
+        "guard.phase": "preview",
+        "rules_version": "0b8bf573",
+        "map_version": "2026-12-01+c473fb47"
+      },
+      "status": "blocked",
+      "ms": 0.01
+    },
+    {
+      "span_id": 20,
+      "parent_id": 17,
+      "name": "chat claude-sonnet-5-5",
+      "start": "2026-12-13T07:13:25.009+00:00",
+      "end": "2026-12-13T07:13:26.974+00:00",
+      "inputs": {
+        "job": "draft",
+        "model": "claude-sonnet-5-5"
+      },
+      "outputs": {
+        "model": "claude-sonnet-5-5",
+        "input_tokens": 775,
+        "output_tokens": 165,
+        "cost_usd": 0.0032,
+        "stop_reason": "end_turn"
+      },
+      "status": "ok",
+      "ms": 1964.96
+    },
+    {
+      "span_id": 21,
+      "parent_id": 17,
+      "name": "guard draft_reply",
+      "start": "2026-12-13T07:13:26.981+00:00",
+      "end": "2026-12-13T07:13:26.981+00:00",
+      "inputs": {
+        "tool": "draft_reply",
+        "args": {
+          "ticket_id": "TKT-2026-1014",
+          "template_id": "PREVIEW_WRITE:credit_request",
+          "status_words": [],
+          "linked_commit": false,
+          "cites": [
+            "4fba962b@4.0",
+            "MEMO-2026-10"
+          ],
+          "shipment_id": "SHP-9014",
+          "disposition_statement": "within_budget_pending_qa"
+        },
+        "phase": "preview"
+      },
+      "outputs": {
+        "guard.decision": "allowed",
+        "guard.rule_ids": [],
+        "guard.messages": [],
+        "guard.unknown_fields": [],
+        "guard.requires_approval_by": [],
+        "guard.rules_checked": [
+          "GR-00",
+          "GR-01",
+          "GR-09",
+          "GR-10",
+          "GR-11",
+          "GR-12",
+          "GR-13",
+          "GR-14",
+          "GR-15",
+          "GR-25",
+          "GR-27",
+          "GR-31"
+        ],
+        "guard.phase": "preview",
+        "rules_version": "0b8bf573",
+        "map_version": "2026-12-01+c473fb47"
+      },
+      "status": "ok",
+      "ms": 0.0
+    }
+  ]
+}

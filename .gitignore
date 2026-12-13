@@ -30,3 +30,7 @@ build/
 
 # Per-ticket traces (generated)
 traces/
+
+# Course material kept locally, not published
+presentation/
+.claude/skills/

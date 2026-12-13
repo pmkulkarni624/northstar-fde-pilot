@@ -1,6 +1,7 @@
 # The pilot (northstar_pilot/, app.py, eval/). Install: .venv/bin/pip install -r requirements.txt
 anthropic>=2
 pydantic>=2
+rank_bm25>=0.2.2
 python-dotenv>=1
 streamlit>=1.68
 pytest>=8
