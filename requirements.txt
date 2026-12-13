@@ -1,0 +1,6 @@
+# The pilot (northstar_pilot/, app.py, eval/). Install: .venv/bin/pip install -r requirements.txt
+anthropic>=2
+pydantic>=2
+python-dotenv>=1
+pytest>=8
+-r guardrails/requirements.txt

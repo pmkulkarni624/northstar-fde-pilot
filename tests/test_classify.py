@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 
 import pytest
 import yaml
@@ -91,7 +93,6 @@ def test_bad_model_output_is_a_visible_failure(raw):
 
 def test_no_key_is_a_visible_failure(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.setattr(llm, "load_env", lambda path=None: None)
     t = intake.Ticket(ticket_id="X", sender="a@b.c", subject="hello", body="Greetings.")
     c = C.classify(t)
     assert c.decided_by == "failed" and c.error["code"] == "NO_API_KEY"
@@ -105,3 +106,11 @@ def test_id_conflict_is_flagged():
 
 def test_models_named_in_one_place():
     assert llm.MODELS == {"classify": "claude-haiku-5-5", "draft": "claude-sonnet-5-5"}
+
+
+def test_dotenv_is_loaded_once_at_import_not_on_every_call():
+    code = ("import dotenv; calls = []; dotenv.load_dotenv = lambda *a, **k: calls.append(1)\n"
+            "from northstar_pilot import llm\n"
+            "llm.available(); llm.available(); print(len(calls))")
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "1"
