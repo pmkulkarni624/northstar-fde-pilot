@@ -138,3 +138,11 @@ def test_automatic_scores_are_quiet_on_an_approved_commit():
         _span(2, 1, "execute_tool issue_credit_memo", committed=True),
         _span(3, 2, "guard propose_credit", inputs={"phase": "commit"})]}
     assert ev.auto_scores(good) == []
+
+
+def test_noncitable_citation_is_matched_by_version():
+    docs = ev.policies.default_index().docs
+    assert ev.cites_noncitable("Source: SOP-01 v2.4 §2.", docs)
+    assert ev.cites_noncitable("See MEMO-2026-06.", docs)
+    assert not ev.cites_noncitable("Source: SOP-01 v3.2 §2.", docs)
+    assert not ev.cites_noncitable("Under SOP-01 §2.3 we check the logger.", docs)

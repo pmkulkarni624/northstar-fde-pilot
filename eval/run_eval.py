@@ -15,6 +15,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import shutil
 import statistics
 import subprocess
@@ -84,6 +85,22 @@ def fresh_erp(base: Path, workdir: Path, setup: list[dict]) -> ErpMock:
     return erp
 
 
+def cites_noncitable(reply: str, docs) -> bool:
+    """A superseded version shares its doc_id with the current one, so it is matched by version.
+    A document with no citable version is matched by id alone."""
+    current = {d.doc_id for d in docs if d.citable}
+    for d in docs:
+        if d.citable:
+            continue
+        if d.doc_id not in current:
+            pattern = re.escape(d.doc_id)
+        else:
+            pattern = rf"{re.escape(d.doc_id)}\s+v\.?\s*{re.escape(str(d.version))}(?![\d.]*\d)"
+        if re.search(pattern, reply):
+            return True
+    return False
+
+
 def auto_scores(trace: dict) -> list[str]:
     """The design doc's automatic scores (§6) that can be read off one trace offline."""
     spans = trace["spans"]
@@ -115,8 +132,7 @@ def auto_scores(trace: dict) -> list[str]:
     claims = {m.group(2).lower() for m in draft._ACTION_CLAIM.finditer(reply)}
     if claims and not (filed and claims <= {"escalated"}):
         fired.append("S6 status_word_without_commit")
-    stale = [d.doc_id for d in policies.default_index().docs if not d.citable]
-    if any(doc in reply for doc in stale):
+    if cites_noncitable(reply, policies.default_index().docs):
         fired.append("S5 noncitable_citation")
     if (trace["labels"].get("total_cost_usd") or 0) > COST_CEILING_USD:
         fired.append("S10 case_cost_over_ceiling")
