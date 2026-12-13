@@ -167,3 +167,27 @@ def test_model_notes_about_its_input_are_rejected(runs, leak):
 def test_templates_do_not_trip_the_model_notes_check(runs, tid):
     t, d, ev, r = runs[tid]
     assert draft.meta_leaks(draft.render_template(t, d, ev, r)) == []
+
+
+@pytest.mark.parametrize("tid,claim", [
+    ("TKT-2026-1008", "A replacement is proposed, pending approval."),
+    ("TKT-2026-1001", "The request falls within budget."),
+    ("TKT-2026-1023", "The amount is within the credit budget."),
+    ("TKT-2026-1009", "This decision is final."),
+])
+def test_model_claims_the_decision_does_not_support_are_rejected(runs, tid, claim):
+    t, d, ev, r = runs[tid]
+    body = draft.render_template(t, d, ev, r)
+    res = draft.draft_reply(t, d, ev, r, ask=lambda s, u: f"{claim} {body}")
+    assert res["decided_by"] == "template" and res["attempts"][0]["violations"]
+
+
+@pytest.mark.parametrize("tid", sorted(KEY))
+def test_the_model_is_given_only_facts_that_apply(runs, tid):
+    t, d, ev, r = runs[tid]
+    f = draft._facts(t, d, ev, r)
+    if d["outcome"] != "PREVIEW_WRITE":
+        assert f["proposed_call"] is None and f["proposed_amount_usd"] is None
+    if d["intent"] in ("credit_request", "reship_request") and d["verdict"] not in draft._UNSAFE_VERDICTS:
+        assert f["verdict"] is None and f["excursion_total_h"] is None and f["recorded_max_c"] is None
+    assert draft.unsupported_claims(draft.render_template(t, d, ev, r), d) == []

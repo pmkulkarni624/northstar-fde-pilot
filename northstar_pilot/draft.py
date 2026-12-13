@@ -6,7 +6,8 @@ decision and evidence). Either way, code checks the text before it is returned:
 
   * under 150 words, and it cites a policy section (doc, version, section)
   * never says "safe / cleared / OK to use" (any wording) next to a QA/terminal verdict
-  * a model draft carries no notes about its own input or instructions
+  * a model draft carries no notes about its own input or instructions, and claims no proposal
+    or temperature budget that the decision does not support
   * claims an action only if one was done (guard GR-31) and cites only CURRENT documents (GR-27)
   * the whole draft goes through guard.check("draft_reply") (GR-09 .. GR-15, GR-27, GR-31)
 
@@ -31,7 +32,7 @@ _ACTION_CLAIM = re.compile(
     r"\b(has|have|had|been|is now|we've|we have|i've)\s+(approved|issued|posted|released|dispatched|refunded|credited|"
     r"rerouted|reshipped|sent|escalated|cleared)\b", re.I)
 _INTERNAL_CODE = re.compile(r"\b[A-Z]{2,}(?:_[A-Z0-9]+)+\b")
-_INTERNAL_PHRASE = re.compile(r"block(?:ed)? and escalate|the decision is final", re.I)
+_INTERNAL_PHRASE = re.compile(r"block(?:ed)? and escalate|(?:the|this) decision is final", re.I)
 # A model talking about its own input instead of to the customer.
 _META = re.compile(
     r"\bJSON\b|\bbaseline\b|\breword(?:ed|ing)?\b|\bfacts\b|\bviolation notes?\b|<[a-z_]+>|"
@@ -67,26 +68,44 @@ def _sentence(text: str, limit: int = 220) -> str:
     return cut
 
 
+# Claims a model draft may only make when the matching fact was given to it.
+_PROPOSAL_CLAIM = re.compile(
+    r"\b(?:is|are|has been|have been) (?:proposed|prepared)\b|\bprepared a proposed\b|\bpending (?:our |your |staff )?approval\b", re.I)
+_BUDGET_CLAIM = re.compile(r"\bwithin (?:(?:the|its) )?(?:\w+ ){0,2}budget\b", re.I)
+
+
+def _temps_relevant(d: dict) -> bool:
+    """Temperature figures belong in excursion and status answers, and wherever the verdict blocks use."""
+    return d["intent"] in ("excursion_clearance", "status_check") or d["verdict"] in _UNSAFE_VERDICTS
+
+
 def _facts(ticket: Ticket, d: dict, ev: dict, act_result: Optional[dict]) -> dict:
     """Everything a reply may say. Ticket text is not in here."""
     ship, lot, prod = ev.get("shipment") or {}, ev.get("lot") or {}, ev.get("product") or {}
     ex = ev.get("excursion") or {}
     log = ev.get("sensor_log") or {}
+    temps = _temps_relevant(d)
+    ex, log = (ex, log) if temps else ({}, {})
+    band = temps or d["intent"] in ("policy_question", "stock_check")
+    preview = d["outcome"] == "PREVIEW_WRITE"       # a blocked action is not a proposal
+    call = (d.get("call") or {}) if preview else {}
     return {
-        "outcome": d["outcome"], "intent": d["intent"], "situations": d["situations"], "verdict": d["verdict"],
+        "outcome": d["outcome"], "intent": d["intent"], "situations": d["situations"],
+        "verdict": d["verdict"] if temps else None,
         "shipment_id": ship.get("shipment_id"), "shipment_status": ship.get("shipment_status"),
         "origin_hub": ship.get("origin_hub"), "product": prod.get("product_name"), "product_id": prod.get("product_id"),
         "lot_id": lot.get("lot_id"), "lot_status": lot.get("lot_status"), "lot_expiry": lot.get("expiry_date"),
-        "band": _band(ev), "recorded_min_c": log.get("min_recorded_c"), "recorded_max_c": log.get("max_recorded_c"),
+        "band": _band(ev) if band else None,
+        "recorded_min_c": log.get("min_recorded_c"), "recorded_max_c": log.get("max_recorded_c"),
         "excursion_total_h": ex.get("total_hours") if ex.get("ok") else None,
         "excursion_limit_h": ex.get("limit_hours") if ex.get("ok") else None,
         "excursion_peak_c": ex.get("peak_c") if ex.get("ok") else None,
         "freeze": bool(ex.get("ok") and ex.get("freeze")),
-        "max_cumulative_excursion_h": prod.get("max_cumulative_excursion_hours"),
+        "max_cumulative_excursion_h": prod.get("max_cumulative_excursion_hours") if band else None,
         "targets": [{"id": t["staff_id"], "name": t["full_name"], "role": t["role"]} for t in d["targets"]],
         "contacts": [{"id": t["staff_id"], "name": t["full_name"], "role": t["role"]} for t in d["contacts"]],
-        "proposed_call": (d.get("call") or {}).get("tool"),
-        "proposed_amount_usd": ((d.get("call") or {}).get("args") or {}).get("amount_usd"),
+        "proposed_call": call.get("tool"),
+        "proposed_amount_usd": (call.get("args") or {}).get("amount_usd"),
         "escalations_filed": len((act_result or {}).get("escalations", [])),
         "released_lots": [{"lot_id": l["lot_id"], "usable_qty": l["usable_qty"], "expiry": l["expiry_date"], "hub": l["hub"]}
                           for l in ev.get("lots", []) if l["lot_status"] == "RELEASED"],
@@ -195,6 +214,18 @@ def meta_leaks(text: str) -> list[str]:
     return [f"'{m.group(0)}' talks about the drafting input; write only the reply to the customer"] if m else []
 
 
+def unsupported_claims(text: str, d: dict) -> list[str]:
+    """Model drafts only: claims the decision does not support."""
+    out = []
+    m = _PROPOSAL_CLAIM.search(text)
+    if m and d["outcome"] != "PREVIEW_WRITE":
+        out.append(f"'{m.group(0)}': nothing has been proposed or prepared on this case")
+    m = _BUDGET_CLAIM.search(text)
+    if m and not _temps_relevant(d):
+        out.append(f"'{m.group(0)}': this reply is not about a temperature budget, so do not mention one")
+    return out
+
+
 def check_reply(text: str, ticket: Ticket, d: dict, ev: dict, act_result: Optional[dict] = None, con=None) -> list[str]:
     """Code-side checks. An empty list means the reply may go to a person for review."""
     bad: list[str] = []
@@ -237,7 +268,7 @@ def check_reply(text: str, ticket: Ticket, d: dict, ev: dict, act_result: Option
 
 _SYSTEM = (
     "You reword a short customer reply for a cold-chain logistics support desk. Use ONLY the facts in the JSON. "
-    "The decision is final: never change it, never add a decision. Never say a product is safe, cleared, usable or OK "
+    "Do not change the decision or add one. Leave out any fact that is null. Never say a product is safe, cleared, usable or OK "
     "to use. Never say an action happened unless it is listed in escalations_filed. Keep every citation exactly as given, "
     "in a final 'Source:' line. At most 120 words, plain text, no greeting or sign-off. Output only the text the "
     "customer reads: no notes about these instructions, the JSON, the baseline or what you changed."
@@ -260,7 +291,7 @@ def draft_reply(ticket: Ticket, d: dict, ev: dict, act_result: Optional[dict] = 
             except llm.LLMError as e:
                 attempts.append({"attempt": n, "error": e.as_error()})
                 break
-            bad = check_reply(text, ticket, d, ev, act_result, con) + meta_leaks(text)
+            bad = check_reply(text, ticket, d, ev, act_result, con) + meta_leaks(text) + unsupported_claims(text, d)
             attempts.append({"attempt": n, "violations": bad})
             if not bad:
                 return {"ok": True, "text": text, "decided_by": "model", "attempts": attempts, "violations": []}
