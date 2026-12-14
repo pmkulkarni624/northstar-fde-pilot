@@ -34,3 +34,4 @@ traces/
 # Course material kept locally, not published
 presentation/
 .claude/skills/
+.claude/
